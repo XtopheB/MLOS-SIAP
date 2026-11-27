@@ -5,17 +5,17 @@ date: "`r format(Sys.time(), '%d %B, %Y')`"
 author: 
   - Christophe Bontemps & Patrick Jonsson - SIAP
 output:
+  pdf_document:
+    df_print: kable
+    toc: yes
+    keep_tex: yes
+    fig_width: 6.5
+    fig_height: 4
   html_document:
     df_print: paged
     toc: yes
     keep_md: yes
     code_folding: show
-    fig_width: 6.5
-    fig_height: 4
-  pdf_document:
-    df_print: kable
-    toc: yes
-    keep_tex: yes
     fig_width: 6.5
     fig_height: 4
 ---
