@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logit as a classifier</title>
+
+<!-- =====================================================================
+     1. CSS  (look and layout; main colour defined once in :root)
+     ===================================================================== -->
+<style>
+  :root { --siap: #2874A6; }                 /* main SIAP blue (headings, labels) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 15px 20px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43; color: #333; background: #fff; }
+  h1 { font-size: 24px; font-weight: 500; margin: 0 0 8px; color: var(--siap); }
+  h3 { font-size: 18px; font-weight: 500; margin: 14px 0 8px; color: var(--siap); }
+  h3:first-child { margin-top: 0; }
+  h4 { font-size: 16px; font-weight: 500; margin: 0 0 8px; color: var(--siap); }
+  .meta { font-size: 14px; font-weight: 500; margin: 0 0 4px; }
+  .side p { margin: 0 0 8px; }
+
+  /* Two columns (side panel + plots); wraps to one column on narrow screens */
+  .layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 12px; }
+  .side { flex: 0 0 320px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 19px; }
+  .main { flex: 1 1 380px; min-width: 0; }
+
+  /* Slider */
+  .sl label { display: flex; justify-content: space-between; margin-bottom: 4px; font-weight: 700; color: var(--siap); }
+  .sl input[type=range] { width: 100%; accent-color: var(--siap); }
+
+  /* Confusion matrix and metrics tables */
+  table { border-collapse: collapse; }
+  .cm { margin: 0 0 4px; }
+  .cm th, .cm td { border: 1px solid #ccc; padding: 5px 12px; text-align: center; background: #fff; }
+  .cm th { background: #eaf1f7; font-weight: 700; }
+  .cm td { min-width: 78px; font-variant-numeric: tabular-nums; }
+  .metrics { width: 100%; }
+  .metrics th, .metrics td { padding: 6px 8px; border-top: 1px solid #ddd; text-align: left; }
+  .metrics td:last-child { font-variant-numeric: tabular-nums; }
+  hr { border: 0; border-top: 1px solid #ddd; margin: 14px 0; }
+  :focus-visible { outline: 2px solid var(--siap); outline-offset: 2px; }
+
+  /* Plots */
+  svg { width: 100%; height: auto; display: block; margin-bottom: 10px; }
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #roc { touch-action: none; }
+</style>
+</head>
+
+<body>
+<!-- =====================================================================
+     2. HTML  (static page; tables and plots are filled in by the script)
+     ===================================================================== -->
+  <h1>Logit as a classifier</h1>
+  <p class="meta">Christophe Bontemps &amp; Patrick Jonsson</p>
+  <p class="meta"><em>November 2026 - V3</em></p>
+
+  <div class="layout">
+    <div class="side">
+      <h3>Threshold effect</h3>
+      <p>Play with the threshold probability used to classify observations as Positive (1) or Negative (0) in the logit model, and observe the impact on the logit curve (right), on the confusion matrix and on some quality measures (below).</p>
+      <div class="sl">
+        <label for="thr"><span>Predictive threshold:</span><output id="thrv"></output></label>
+        <input type="range" id="thr">
+      </div>
+
+      <h3>Confusion Matrix</h3>
+      <table class="cm">
+        <tr><th rowspan="2">Actual</th><th colspan="2">Predicted</th></tr>
+        <tr><th>Positive</th><th>Negative</th></tr>
+        <tr><th>Positive</th><td id="tp"></td><td id="fn"></td></tr>
+        <tr><th>Negative</th><td id="fp"></td><td id="tn"></td></tr>
+      </table>
+
+      <h3>Quality of the prediction</h3>
+      <table class="metrics">
+        <tr><th>Metric</th><th>Value</th></tr>
+        <tr><td>Accuracy</td><td id="m_acc"></td></tr>
+        <tr><td>Kappa</td><td id="m_kappa"></td></tr>
+        <tr><td>Sensitivity</td><td id="m_sens"></td></tr>
+        <tr><td>1 - Specificity</td><td id="m_fpr"></td></tr>
+      </table>
+
+      <hr>
+      <h4>Details</h4>
+      <p>- Triangles are data points with label 1 (Positive), circles are data points with label 0 (Negative).</p>
+      <p>- Red if the predicted probability is above the threshold (predicted Positive), otherwise blue (predicted Negative).</p>
+      <p>- With perfect predictions all triangles should be red, and all circles should be blue.</p>
+      <p>- Sensitivity (TPR) and 1 - Specificity (FPR) are the two axes of the ROC curve; the black dot on the ROC curve is the current threshold.</p>
+    </div>
+
+    <div class="main">
+      <svg id="logit" viewBox="0 0 700 430" role="img" aria-label="Logit curve with observations coloured by predicted class"></svg>
+      <svg id="roc" viewBox="0 0 700 430" role="img" aria-label="ROC curve with the current threshold marked"></svg>
+    </div>
+  </div>
+
+<!-- =====================================================================
+     3. JAVASCRIPT
+        A. DATA          - embedded observations (X and label Y)
+        B. CONFIG        - all tunable values (edit here first)
+        C. MODEL / STATS - logit fit, ROC curve, AUC, confusion matrix, metrics
+        D. SCALES        - data -> SVG coordinates, shared axes drawing
+        E. DRAWING       - logit plot, ROC plot (+ hover tooltip)
+        F. UPDATE        - redraws what depends on the threshold slider
+        G. INIT          - sets up the slider, builds the ROC once, listeners
+     ===================================================================== -->
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- A. DATA ---------- */
+  // 200 simulated observations: X ~ Uniform(0, 10), Y = 1 ("Positive") when
+  // X + noise (sd = 2) is above 6, else 0 ("Negative"). Same index = same observation.
+  var X = [4.59,4.69,9.24,9.27,5.40,9.06,6.18,7.71,8.26,7.59,8.90,4.81,9.11,4.16,0.07,7.42,2.25,3.30,6.36,4.67,8.56,0.20,2.22,1.66,0.80,4.82,6.23,3.54,7.03,8.94,1.24,5.63,6.24,3.58,2.85,7.01,2.95,8.76,7.39,6.12,0.59,0.49,2.54,7.79,8.85,1.14,2.74,2.25,3.38,4.75,4.51,1.31,1.66,9.39,1.44,2.14,4.50,3.55,8.04,7.63,7.23,3.76,9.95,4.84,2.18,6.19,0.87,2.28,2.08,7.93,7.26,2.44,5.01,9.47,0.65,0.44,6.24,6.39,1.03,1.08,0.69,8.35,4.92,7.26,6.75,7.97,9.45,8.75,4.72,8.84,7.65,0.25,4.75,9.34,7.67,2.65,1.17,7.86,4.44,9.82,5.30,3.17,6.58,6.88,1.98,5.80,6.27,0.06,4.01,0.92,9.29,3.58,1.66,8.79,2.58,9.22,7.21,6.97,5.46,3.21,7.51,1.48,5.65,4.22,2.64,3.44,8.16,8.34,4.17,7.40,2.27,1.60,5.49,5.22,6.80,7.63,1.74,8.39,5.37,4.08,1.87,0.83,9.40,5.00,0.56,1.46,6.41,0.71,5.72,6.72,1.09,8.04,5.55,5.91,7.57,3.95,4.10,1.85,4.51,8.54,9.03,1.64,0.23,5.85,3.26,1.13,4.12,9.42,1.66,8.50,1.48,6.87,9.73,3.57,8.34,2.39,8.26,4.12,5.23,6.97,7.48,0.53,7.19,6.07,3.79,9.65,3.49,3.98,0.67,0.33,0.80,5.69,3.75,8.49,2.05,1.24,3.37,8.27,6.22,1.13];
+  var Y = [0,0,1,0,0,0,0,1,0,1,1,0,1,0,0,1,0,0,1,1,1,0,1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,1,1,1,1,0,0,1,0,0,0,0,0,1,1,0,0,1,0,0,1,0,1,1,1,0,1,0,0,0,0,0,0,1,1,0,0,1,0,0,1,1,0,0,0,1,0,0,1,1,1,1,0,1,0,0,0,1,1,0,0,1,0,1,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,1,0,0,0,0,1,1,0,0,0,0,1,1,0,1,0,1,1,1,0,0,0,1,1,0,0,0,0,0,0,1,0,1,0,1,1,1,1,0,0,1,1,1,1,0,1,1,0,1,0,0,0,0,0,1,1,1,0,0,0,1,1,0];
+  var N = X.length;
+
+  /* ---------- B. CONFIG ---------- */
+  var CONFIG = {
+    slider: { min: 0, max: 1, step: 0.01, start: 0.5 },   // threshold slider
+    newtonIterations: 25,                                  // logit fit (Newton-Raphson)
+
+    // Plot size in SVG units (must match the viewBox of both <svg> in the HTML) and margins
+    width: 700, height: 430,
+    margin: { left: 62, right: 24, top: 62, bottom: 50 },
+    axisPadding: 0.05,                                     // extra space around the data (share of range)
+    xTicks: [0, 2.5, 5, 7.5, 10],
+    probTicks: [0, 0.25, 0.5, 0.75, 1],
+    curveSteps: 100,                                       // segments used to draw the logit curve
+
+    // Appearance (same defaults as the ggplot2 version)
+    colors: { above: "#F8766D", below: "#00BFC4", curve: "#bebebe", threshold: "#000", roc: "red",
+              diagonal: "#a9a9a9", grid: "#ebebeb", text: "#4d4d4d", dot: "#000" },
+    pointRadius: 4.5,
+    curveWidth: 2,
+    rocWidth: 2,
+    hoverDistance: 30                                      // pixels: how close the pointer must be to a ROC point
+  };
+
+  /* ---------- C. MODEL / STATS ---------- */
+  var C = CONFIG.colors;
+
+  // Logit model P(Y = 1) = 1 / (1 + exp(-(b0 + b1 X))), fitted by Newton-Raphson
+  function fitLogit() {
+    var b0 = 0, b1 = 0, it, i;
+    for (it = 0; it < CONFIG.newtonIterations; it++) {
+      var g0 = 0, g1 = 0, h00 = 0, h01 = 0, h11 = 0;
+      for (i = 0; i < N; i++) {
+        var p = 1 / (1 + Math.exp(-(b0 + b1 * X[i])));
+        var w = p * (1 - p), r = Y[i] - p;
+        g0 += r;  g1 += r * X[i];                          // gradient
+        h00 += w; h01 += w * X[i]; h11 += w * X[i] * X[i]; // Hessian
+      }
+      var det = h00 * h11 - h01 * h01;
+      b0 += ( h11 * g0 - h01 * g1) / det;
+      b1 += (-h01 * g0 + h00 * g1) / det;
+    }
+    return { b0: b0, b1: b1 };
+  }
+  function prob(x) { return 1 / (1 + Math.exp(-(model.b0 + model.b1 * x))); }
+
+  var model = fitLogit();
+  var P = X.map(prob);                                     // fitted probabilities ("Predictions")
+
+  // ROC curve: one point per distinct fitted probability, from (0,0) to (1,1).
+  // Positive class = label 1. t = threshold between two consecutive probabilities (null at the ends).
+  function buildRoc() {
+    var nPos = 0, nNeg = 0, i, k;
+    for (i = 0; i < N; i++) { if (Y[i] === 1) nPos++; else nNeg++; }
+    var order = X.map(function (_, j) { return j; }).sort(function (a, b) { return P[b] - P[a]; });
+    var pts = [{ fpr: 0, tpr: 0, t: null }], tp = 0, fp = 0;
+    for (k = 0; k < N; k++) {
+      i = order[k];
+      if (Y[i] === 1) tp++; else fp++;
+      var endOfTie = (k === N - 1) || P[order[k + 1]] !== P[i];
+      if (endOfTie) pts.push({ fpr: fp / nNeg, tpr: tp / nPos, t: k === N - 1 ? null : (P[i] + P[order[k + 1]]) / 2 });
+    }
+    return pts;
+  }
+  function areaUnderCurve(pts) {                           // trapezoid rule
+    var a = 0;
+    for (var i = 1; i < pts.length; i++) a += (pts[i].fpr - pts[i - 1].fpr) * (pts[i].tpr + pts[i - 1].tpr) / 2;
+    return a;
+  }
+
+  // Confusion matrix for a threshold: predicted Positive when probability > threshold
+  function confusion(thr) {
+    var c = { tp: 0, fn: 0, fp: 0, tn: 0 };
+    for (var i = 0; i < N; i++) {
+      var predictedPositive = P[i] > thr;
+      if (Y[i] === 1) { if (predictedPositive) c.tp++; else c.fn++; }
+      else            { if (predictedPositive) c.fp++; else c.tn++; }
+    }
+    return c;
+  }
+  function metrics(c) {
+    var acc = (c.tp + c.tn) / N;
+    var pe = ((c.tp + c.fp) * (c.tp + c.fn) + (c.fn + c.tn) * (c.fp + c.tn)) / (N * N);   // chance agreement
+    return {
+      accuracy: acc,
+      kappa: pe === 1 ? NaN : (acc - pe) / (1 - pe),
+      sensitivity: c.tp / (c.tp + c.fn),                   // TPR
+      oneMinusSpecificity: c.fp / (c.fp + c.tn)            // FPR
+    };
+  }
+
+  var roc = buildRoc();
+  var auc = areaUnderCurve(roc);
+
+  /* ---------- D. SCALES ---------- */
+  var M = CONFIG.margin;
+  var plotW = CONFIG.width - M.left - M.right;
+  var plotH = CONFIG.height - M.top - M.bottom;
+
+  function el(id) { return document.getElementById(id); }
+  function padded(lo, hi) { var d = (hi - lo) * CONFIG.axisPadding; return [lo - d, hi + d]; }
+  function linear(d0, d1, r0, r1) { return function (v) { return r0 + (v - d0) / (d1 - d0) * (r1 - r0); }; }
+
+  var xRange = padded(Math.min.apply(null, X), Math.max.apply(null, X));
+  var pRange = padded(0, 1);
+  var logitX = linear(xRange[0], xRange[1], M.left, M.left + plotW);
+  var logitY = linear(pRange[0], pRange[1], M.top + plotH, M.top);
+  var rocX = linear(pRange[0], pRange[1], M.left, M.left + plotW);
+  var rocY = linear(pRange[0], pRange[1], M.top + plotH, M.top);
+
+  function f2(v) { return v.toFixed(2); }
+  function f4(v) { return isNaN(v) ? "NaN" : v.toFixed(4); }
+
+  // Light grid, tick labels and axis titles (shared by both plots)
+  function svgAxes(sx, sy, xTicks, yTicks, xFmt, xTitle, yTitle) {
+    var out = [];
+    xTicks.forEach(function (v) {
+      out.push('<line x1="' + sx(v) + '" y1="' + M.top + '" x2="' + sx(v) + '" y2="' + (M.top + plotH) + '" stroke="' + C.grid + '"/>');
+      out.push('<text x="' + sx(v) + '" y="' + (M.top + plotH + 18) + '" text-anchor="middle" font-size="12" fill="' + C.text + '">' + xFmt(v) + '</text>');
+    });
+    yTicks.forEach(function (v) {
+      out.push('<line x1="' + M.left + '" y1="' + sy(v) + '" x2="' + (M.left + plotW) + '" y2="' + sy(v) + '" stroke="' + C.grid + '"/>');
+      out.push('<text x="' + (M.left - 8) + '" y="' + (sy(v) + 4) + '" text-anchor="end" font-size="12" fill="' + C.text + '">' + f2(v) + '</text>');
+    });
+    out.push('<text x="' + (M.left + plotW / 2) + '" y="' + (CONFIG.height - 8) + '" text-anchor="middle" font-size="13">' + xTitle + '</text>');
+    out.push('<text transform="translate(16 ' + (M.top + plotH / 2) + ') rotate(-90)" text-anchor="middle" font-size="13">' + yTitle + '</text>');
+    return out.join("");
+  }
+  function svgTitles(title, subtitle) {
+    return '<text x="' + M.left + '" y="24" font-size="17">' + title + '</text>' +
+           '<text x="' + M.left + '" y="44" font-size="13" fill="' + C.text + '">' + subtitle + '</text>';
+  }
+  function clipDef(id) {
+    return '<defs><clipPath id="' + id + '"><rect x="' + M.left + '" y="' + M.top + '" width="' + plotW + '" height="' + plotH + '"/></clipPath></defs>';
+  }
+
+  /* ---------- E. DRAWING (each function returns SVG text) ---------- */
+  // Logit curve + observations. Colour = predicted class, shape = actual class.
+  function svgLogit(thr) {
+    var out = [clipDef("clipL"), svgAxes(logitX, logitY, CONFIG.xTicks, CONFIG.probTicks, String, "X", "Predictions")];
+    var pts = [], k, r = CONFIG.pointRadius;
+    for (k = 0; k <= CONFIG.curveSteps; k++) {
+      var x = xRange[0] + (xRange[1] - xRange[0]) * k / CONFIG.curveSteps;
+      pts.push(logitX(x).toFixed(1) + "," + logitY(prob(x)).toFixed(1));
+    }
+    out.push('<g clip-path="url(#clipL)">');
+    out.push('<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + C.curve + '" stroke-width="' + CONFIG.curveWidth + '"/>');
+    out.push('<line x1="' + M.left + '" y1="' + logitY(thr) + '" x2="' + (M.left + plotW) + '" y2="' + logitY(thr) + '" stroke="' + C.threshold + '" stroke-dasharray="6 4"/>');
+    for (var i = 0; i < N; i++) {
+      var cx = logitX(X[i]), cy = logitY(P[i]), fill = P[i] > thr ? C.above : C.below;
+      if (Y[i] === 1) {                                    // triangle = Positive
+        out.push('<path d="M' + cx.toFixed(1) + " " + (cy - r - 1).toFixed(1) + "l" + (r + 0.5) + " " + (1.6 * r + 1) + "h" + (-2 * r - 1) + 'z" fill="' + fill + '"/>');
+      } else {                                             // circle = Negative
+        out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + fill + '"/>');
+      }
+    }
+    out.push('</g>');
+    out.push(svgTitles("Logit curve", "(Circles should be blue, triangles red)"));
+    return out.join("");
+  }
+
+  // ROC curve with diagonal, current-threshold dot and hover tooltip (all drawn once)
+  function svgRoc() {
+    var line = roc.map(function (p) { return rocX(p.fpr).toFixed(1) + "," + rocY(p.tpr).toFixed(1); }).join(" ");
+    return clipDef("clipR") +
+           svgAxes(rocX, rocY, CONFIG.probTicks, CONFIG.probTicks, f2, "FPR (1- Specificity)", "TPR (sensitivity)") +
+           '<g clip-path="url(#clipR)">' +
+             '<line x1="' + rocX(1) + '" y1="' + rocY(1) + '" x2="' + rocX(0) + '" y2="' + rocY(0) + '" stroke="' + C.diagonal + '" stroke-dasharray="6 4"/>' +
+             '<polyline points="' + line + '" fill="none" stroke="' + C.roc + '" stroke-width="' + CONFIG.rocWidth + '"/>' +
+           '</g>' +
+           svgTitles("ROC curve (interactive)", "(AUC = " + auc.toFixed(3) + ")") +
+           '<circle id="dot" r="6.5" fill="' + C.dot + '" stroke="#fff" stroke-width="1.5"/>' +
+           '<text x="' + (M.left + plotW) + '" y="24" text-anchor="end" font-size="12" fill="' + C.text + '">● current threshold</text>' +
+           '<circle id="hoverPt" r="5" fill="none" stroke="' + C.roc + '" stroke-width="2" visibility="hidden"/>' +
+           '<g id="tip" visibility="hidden"><rect id="tipBox" rx="3" fill="#fff" stroke="' + C.roc + '"/>' +
+             '<text id="tip1" font-size="12"/><text id="tip2" font-size="12"/><text id="tip3" font-size="12"/></g>';
+  }
+
+  // Hover tooltip: show FPR, TPR and threshold of the ROC point nearest to the pointer
+  function onRocMove(e) {
+    var svg = el("roc"), box = svg.getBoundingClientRect(), k = CONFIG.width / box.width;
+    var px = (e.clientX - box.left) * k, py = (e.clientY - box.top) * k;
+    var best = null, bestD = CONFIG.hoverDistance, i;
+    for (i = 0; i < roc.length; i++) {
+      var d = Math.hypot(rocX(roc[i].fpr) - px, rocY(roc[i].tpr) - py);
+      if (d < bestD) { bestD = d; best = roc[i]; }
+    }
+    if (!best) { hideTip(); return; }
+    var cx = rocX(best.fpr), cy = rocY(best.tpr), w = 96, h = 56;
+    var tx = cx + 12 + w > CONFIG.width ? cx - 12 - w : cx + 12;
+    var ty = cy - h - 8 < 0 ? cy + 10 : cy - h - 8;
+    el("hoverPt").setAttribute("cx", cx); el("hoverPt").setAttribute("cy", cy);
+    el("hoverPt").setAttribute("visibility", "visible");
+    var box_ = el("tipBox");
+    box_.setAttribute("x", tx); box_.setAttribute("y", ty); box_.setAttribute("width", w); box_.setAttribute("height", h);
+    [["tip1", "FPR: " + f2(best.fpr)], ["tip2", "TPR: " + f2(best.tpr)], ["tip3", "t: " + (best.t === null ? "n/a" : f2(best.t))]].forEach(function (row, j) {
+      var t = el(row[0]);
+      t.setAttribute("x", tx + 8); t.setAttribute("y", ty + 16 + 15 * j); t.textContent = row[1];
+    });
+    el("tip").setAttribute("visibility", "visible");
+  }
+  function hideTip() {
+    el("tip").setAttribute("visibility", "hidden");
+    el("hoverPt").setAttribute("visibility", "hidden");
+  }
+
+  /* ---------- F. UPDATE (everything that depends on the threshold) ---------- */
+  function update() {
+    var thr = parseFloat(el("thr").value);
+    var c = confusion(thr), m = metrics(c);
+
+    el("thrv").textContent = f2(thr);
+    el("logit").innerHTML = svgLogit(thr);
+
+    el("tp").textContent = c.tp; el("fn").textContent = c.fn;
+    el("fp").textContent = c.fp; el("tn").textContent = c.tn;
+    el("m_acc").textContent = f4(m.accuracy);
+    el("m_kappa").textContent = f4(m.kappa);
+    el("m_sens").textContent = f4(m.sensitivity);
+    el("m_fpr").textContent = f4(m.oneMinusSpecificity);
+
+    el("dot").setAttribute("cx", rocX(m.oneMinusSpecificity));    // current threshold on the ROC curve
+    el("dot").setAttribute("cy", rocY(m.sensitivity));
+  }
+
+  /* ---------- G. INIT ---------- */
+  var s = el("thr");
+  s.min = CONFIG.slider.min; s.max = CONFIG.slider.max; s.step = CONFIG.slider.step;
+  s.value = CONFIG.slider.start;                                  // set last, after min/max/step
+
+  el("roc").innerHTML = svgRoc();
+  s.addEventListener("input", update);
+  el("roc").addEventListener("pointermove", onRocMove);
+  el("roc").addEventListener("pointerleave", hideTip);
+  update();
+})();
+</script>
+</body>
+</html>
