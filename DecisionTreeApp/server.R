@@ -11,7 +11,7 @@ library(e1071)
 
 # Define server logic required to draw a histogram
 server <- function(input, output) {
-    ChildMarriagedf <- read.csv(here("../data/ChildMarriage.csv"))
+    ChildMarriagedf <- read.csv(here("../../data/ChildMarriage.csv"))
     ChildMarriage <- ChildMarriagedf %>% dplyr::select(Before15 = Before15, Residence = HV025, Aridity = Aridity2015, Wealth = aWealthIndex2011, Density = Density2015, Education = Education, Age = Age)
     factor_columns <- c('Before15', 'Residence', 'Education')
     ChildMarriage[factor_columns] <- lapply(ChildMarriage[factor_columns], factor)
