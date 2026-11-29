@@ -4,36 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Playing with the regression line</title>
+
+<!-- =====================================================================
+     1. CSS  (look and layout; colours are defined once in :root)
+     ===================================================================== -->
 <style>
-  :root { --siap: #2874A6; --red: #8b0000; }
+  :root { --siap: #2874A6; }                 /* main SIAP blue (headings, labels, user line) */
   * { box-sizing: border-box; }
   body { margin: 0; padding: 15px 20px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43; color: #333; background: #fff; }
-  h1 { font-size: 24px; font-weight: 500; margin: 0 0 8px; color: var(--siap); }
-  h2 { font-size: 24px; font-weight: 500; margin: 14px 0 10px; color: var(--siap); }
+  h1, h2 { font-size: 24px; font-weight: 500; margin: 0 0 8px; color: var(--siap); }
+  h2 { margin: 14px 0 10px; }
   h3 { font-size: 18px; font-weight: 500; margin: 0 0 10px; color: var(--siap); }
   .meta { font-size: 14px; font-weight: 500; margin: 0 0 4px; }
+
+  /* Two columns (side panel + plot); wraps to one column on narrow screens */
   .layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
   .side { flex: 0 0 260px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 19px; }
   .main { flex: 1 1 340px; min-width: 0; }
+
+  /* Form controls */
   .check { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--siap); cursor: pointer; }
   .check input { margin: 0; accent-color: var(--siap); }
   .sl { margin: 0 0 14px; }
   .sl label { display: flex; justify-content: space-between; margin-bottom: 4px; }
   .sl output { font-weight: 700; color: var(--siap); }
   .sl input[type=range] { width: 100%; accent-color: var(--siap); }
-  .note { font-size: 14px; font-style: italic; font-weight: 500; margin: 0 0 14px; }
+  .note { font-style: italic; font-weight: 500; margin: 0 0 14px; }
   #controls[hidden] { display: none; }
   button { font: inherit; color: #fff; background: var(--siap); border: 1px solid var(--siap); border-radius: 4px; padding: 6px 12px; cursor: pointer; margin-top: 6px; }
   button:hover { background: #1f5d85; }
   :focus-visible { outline: 2px solid var(--siap); outline-offset: 2px; }
+
+  /* Plot */
   svg { width: 100%; height: auto; display: block; }
   svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
 </style>
 </head>
+
 <body>
+<!-- =====================================================================
+     2. HTML  (static page; the plot itself is drawn into <svg id="plot">)
+     ===================================================================== -->
   <h1>Playing with the regression line</h1>
   <p class="meta">Christophe Bontemps (SIAP)</p>
-  <p class="meta"><em>November 2026 - V3</em></p>
+  <p class="meta"><em>November 2026 - V3.1</em></p>
 
   <h2>Adjust the line that fits the data best...</h2>
 
@@ -41,18 +55,16 @@
     <div class="side">
       <h3>Try by yourself!</h3>
       <label class="check"><input type="checkbox" id="show_line"> Play with Y = β0 + β1 X</label>
+
+      <!-- Sliders: min / max / step / start values are set from CONFIG in the script -->
       <div id="controls" hidden>
         <div class="sl">
-          <label for="b0">
-            <span>Coefficient β0 <em>(constant)</em></span><output id="b0v"></output>
-          </label>
-          <input type="range" id="b0" min="-2" max="2" step="0.1" value="-0.5">
+          <label for="b0"><span>Coefficient β0 <em>(constant)</em></span><output id="b0v"></output></label>
+          <input type="range" id="b0">
         </div>
         <div class="sl">
-          <label for="b1">
-            <span>Coefficient β1 <em>(slope)</em></span><output id="b1v"></output>
-          </label>
-          <input type="range" id="b1" min="-1" max="2" step="0.1" value="0">
+          <label for="b1"><span>Coefficient β1 <em>(slope)</em></span><output id="b1v"></output></label>
+          <input type="range" id="b1">
         </div>
         <p class="note">The first line you see is randomly chosen!</p>
       </div>
@@ -69,138 +81,199 @@
     </div>
   </div>
 
+<!-- =====================================================================
+     3. JAVASCRIPT
+        A. CONFIG        - all tunable values (edit here first)
+        B. HELPERS       - scales, random numbers, number formatting
+        C. DATA / STATS  - simulate points, fit the OLS line
+        D. DRAWING       - one small function per plot element (returns SVG text)
+        E. DRAW          - redraws the whole plot from the current controls
+        F. INIT          - sets up sliders and event listeners
+     ===================================================================== -->
 <script>
 (function () {
   "use strict";
-  var SIAP = "#2874A6", RED = "darkred", N = 150;
-  var W = 640, H = 520, ML = 52, MR = 20, MT = 70, MB = 48;
-  var PW = W - ML - MR, PH = H - MT - MB;
-  var data = [];
 
-  var $ = function (id) { return document.getElementById(id); };
-  var sx = function (x) { return ML + (x + 3) / 6 * PW; };
-  var sy = function (y) { return MT + (3 - y) / 6 * PH; };
+  /* ---------- A. CONFIG ---------- */
+  var CONFIG = {
+    // Simulated data:  y = trueIntercept + trueSlope * x + noise
+    nPoints: 150,
+    trueIntercept: 1,
+    trueSlope: 0.7,
+    noiseSd: 1,
 
-  // Standard normal via Box-Muller
+    // Both axes run from -axisLimit to +axisLimit
+    axisLimit: 3,
+
+    // Sliders (the slope slider also gets a random start inside randomSlope)
+    sliderB0: { min: -2, max: 2, step: 0.1, start: -0.5 },
+    sliderB1: { min: -1, max: 2, step: 0.1 },
+    randomSlope: { min: -1, max: 1.5 },
+
+    // 95% confidence band: normal quantile, refined to a t quantile in fitOLS()
+    zCritical: 1.959964,
+
+    // Plot size in SVG units (must match the viewBox in the HTML) and margins
+    width: 640, height: 520,
+    margin: { left: 52, right: 20, top: 70, bottom: 48 },
+
+    // Appearance
+    colors: { user: "#2874A6", fit: "darkred", point: "#000", band: "#999", grid: "#d9d9d9", gridMinor: "#ebebeb", text: "#4d4d4d" },
+    pointRadius: 3.2,
+    userLineWidth: 5,
+    fitLineWidth: 3,
+    bandOpacity: 0.4
+  };
+
+  /* ---------- B. HELPERS ---------- */
+  var data = [];                                   // current sample: [{x, y}, ...]
+  var M = CONFIG.margin, A = CONFIG.axisLimit;
+  var plotW = CONFIG.width - M.left - M.right;
+  var plotH = CONFIG.height - M.top - M.bottom;
+
+  function el(id) { return document.getElementById(id); }
+  function toX(x) { return M.left + (x + A) / (2 * A) * plotW; }   // data x -> SVG x
+  function toY(y) { return M.top + (A - y) / (2 * A) * plotH; }    // data y -> SVG y
+
+  // Standard normal random number (Box-Muller)
   function randn() {
     var u = 0, v = Math.random();
     while (u === 0) u = Math.random();
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
 
+  // One decimal, with a true minus sign and no "-0.0"
+  function fmt1(v) {
+    var r = Math.round(v * 10) / 10;
+    if (r === 0) r = 0;
+    return r.toFixed(1).replace("-", "−");
+  }
+
+  // "Y = -0.5 + 0.7 X"
+  function equationText(b0, b1) {
+    var sign = Math.round(b1 * 10) < 0 ? "−" : "+";
+    return "Y = " + fmt1(b0) + " " + sign + " " + fmt1(Math.abs(b1)) + " X";
+  }
+
+  /* ---------- C. DATA / STATS ---------- */
+  // Draw a fresh random sample
   function newData() {
     data = [];
-    for (var i = 0; i < N; i++) {
+    for (var i = 0; i < CONFIG.nPoints; i++) {
       var x = randn();
-      data.push({ x: x, y: 1 + 0.7 * x + randn() });
+      data.push({ x: x, y: CONFIG.trueIntercept + CONFIG.trueSlope * x + CONFIG.noiseSd * randn() });
     }
   }
 
-  // Ordinary least squares with 95% confidence band for the mean
-  function ols() {
-    var n = data.length, mx = 0, my = 0, i;
+  // Ordinary least squares: slope, intercept and what is needed for the confidence band
+  function fitOLS() {
+    var n = data.length, i, mx = 0, my = 0, sxx = 0, sxy = 0, sse = 0;
     for (i = 0; i < n; i++) { mx += data[i].x; my += data[i].y; }
     mx /= n; my /= n;
-    var sxx = 0, sxy = 0;
     for (i = 0; i < n; i++) {
       sxx += (data[i].x - mx) * (data[i].x - mx);
       sxy += (data[i].x - mx) * (data[i].y - my);
     }
-    var b1 = sxy / sxx, b0 = my - b1 * mx, sse = 0;
+    var b1 = sxy / sxx, b0 = my - b1 * mx;
     for (i = 0; i < n; i++) {
       var r = data[i].y - (b0 + b1 * data[i].x);
       sse += r * r;
     }
-    var df = n - 2, s = Math.sqrt(sse / df);
-    var z = 1.959964;  // t quantile via Cornish-Fisher expansion
-    var t = z + (Math.pow(z, 3) + z) / (4 * df) +
+    var df = n - 2, z = CONFIG.zCritical;
+    var t = z + (Math.pow(z, 3) + z) / (4 * df) +                       // normal -> t quantile
             (5 * Math.pow(z, 5) + 16 * Math.pow(z, 3) + 3 * z) / (96 * df * df);
-    return { b0: b0, b1: b1, mx: mx, sxx: sxx, s: s, t: t, n: n };
+    return { b0: b0, b1: b1, mx: mx, sxx: sxx, s: Math.sqrt(sse / df), t: t, n: n };
   }
 
-  function fmt(v) {
-    var r = Math.round(v * 10) / 10;
-    return (r === 0 ? 0 : r).toFixed(1);
-  }
-  function equation(b0, b1) {
-    var sign = Math.round(b1 * 10) < 0 ? "−" : "+";
-    return "Y = " + fmt(b0).replace("-", "−") + " " + sign + " " + fmt(Math.abs(b1)) + " X";
-  }
-
-  function draw() {
-    var showLine = $("show_line").checked, showReg = $("show_reg").checked;
-    var b0 = parseFloat($("b0").value), b1 = parseFloat($("b1").value);
-    $("b0v").textContent = fmt(b0).replace("-", "−");
-    $("b1v").textContent = fmt(b1).replace("-", "−");
-    $("controls").hidden = !showLine;
-
-    var g = [], i, v;
-    g.push('<defs><clipPath id="clip"><rect x="' + ML + '" y="' + MT + '" width="' + PW + '" height="' + PH + '"/></clipPath></defs>');
-
-    // Grid (minor every 0.5, major every 1)
-    for (v = -3; v <= 3.001; v += 0.5) {
+  /* ---------- D. DRAWING (each function returns SVG text) ---------- */
+  function svgAxes() {
+    var C = CONFIG.colors, out = [], v;
+    // Grid every 0.5 (darker at integers), then tick labels, then axis names
+    for (v = -A; v <= A + 0.001; v += 0.5) {
       var major = Math.abs(v - Math.round(v)) < 1e-9;
-      var col = major ? "#d9d9d9" : "#ebebeb", wd = major ? 1 : 0.6;
-      g.push('<line x1="' + sx(v) + '" y1="' + MT + '" x2="' + sx(v) + '" y2="' + (MT + PH) + '" stroke="' + col + '" stroke-width="' + wd + '"/>');
-      g.push('<line x1="' + ML + '" y1="' + sy(v) + '" x2="' + (ML + PW) + '" y2="' + sy(v) + '" stroke="' + col + '" stroke-width="' + wd + '"/>');
+      var col = major ? C.grid : C.gridMinor, w = major ? 1 : 0.6;
+      out.push('<line x1="' + toX(v) + '" y1="' + M.top + '" x2="' + toX(v) + '" y2="' + (M.top + plotH) + '" stroke="' + col + '" stroke-width="' + w + '"/>');
+      out.push('<line x1="' + M.left + '" y1="' + toY(v) + '" x2="' + (M.left + plotW) + '" y2="' + toY(v) + '" stroke="' + col + '" stroke-width="' + w + '"/>');
     }
-    // Ticks and labels
-    for (v = -3; v <= 3; v++) {
-      var lab = String(v).replace("-", "−");
-      g.push('<text x="' + sx(v) + '" y="' + (MT + PH + 18) + '" text-anchor="middle" font-size="12" fill="#4d4d4d">' + lab + '</text>');
-      g.push('<text x="' + (ML - 8) + '" y="' + (sy(v) + 4) + '" text-anchor="end" font-size="12" fill="#4d4d4d">' + lab + '</text>');
+    for (v = -A; v <= A; v++) {
+      var label = String(v).replace("-", "−");
+      out.push('<text x="' + toX(v) + '" y="' + (M.top + plotH + 18) + '" text-anchor="middle" font-size="12" fill="' + C.text + '">' + label + '</text>');
+      out.push('<text x="' + (M.left - 8) + '" y="' + (toY(v) + 4) + '" text-anchor="end" font-size="12" fill="' + C.text + '">' + label + '</text>');
     }
-    g.push('<text x="' + (ML + PW / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="14" fill="#000">X</text>');
-    g.push('<text transform="translate(14 ' + (MT + PH / 2) + ') rotate(-90)" text-anchor="middle" font-size="14" fill="#000">Y</text>');
-
-    g.push('<g clip-path="url(#clip)">');
-
-    // Regression band and line (drawn under the points, like ggplot2)
-    var fit = null;
-    if (showReg) {
-      fit = ols();
-      var xs = data.map(function (d) { return d.x; });
-      var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
-      var up = [], lo = [], k, steps = 80;
-      for (k = 0; k <= steps; k++) {
-        var x = xmin + (xmax - xmin) * k / steps;
-        var yh = fit.b0 + fit.b1 * x;
-        var se = fit.s * Math.sqrt(1 / fit.n + Math.pow(x - fit.mx, 2) / fit.sxx);
-        up.push(sx(x).toFixed(1) + "," + sy(yh + fit.t * se).toFixed(1));
-        lo.unshift(sx(x).toFixed(1) + "," + sy(yh - fit.t * se).toFixed(1));
-      }
-      g.push('<polygon points="' + up.concat(lo).join(" ") + '" fill="#999" fill-opacity="0.4"/>');
-      g.push('<line x1="' + sx(xmin) + '" y1="' + sy(fit.b0 + fit.b1 * xmin) + '" x2="' + sx(xmax) + '" y2="' + sy(fit.b0 + fit.b1 * xmax) + '" stroke="' + RED + '" stroke-width="3"/>');
-    }
-
-    // Points
-    for (i = 0; i < data.length; i++) {
-      g.push('<circle cx="' + sx(data[i].x).toFixed(1) + '" cy="' + sy(data[i].y).toFixed(1) + '" r="3.2" fill="#000"/>');
-    }
-
-    // User line
-    if (showLine) {
-      g.push('<line x1="' + sx(-3) + '" y1="' + sy(b1 * -3 + b0) + '" x2="' + sx(3) + '" y2="' + sy(b1 * 3 + b0) + '" stroke="' + SIAP + '" stroke-width="5" stroke-linecap="butt"/>');
-    }
-    g.push('</g>');
-
-    // Title and subtitle
-    if (showLine) {
-      g.push('<text x="' + ML + '" y="26" font-size="17" fill="' + SIAP + '">Line with selected values:  ' + equation(b0, b1) + '</text>');
-    }
-    if (showReg) {
-      g.push('<text x="' + ML + '" y="52" font-size="17" fill="' + RED + '">Computed regression line:  ' + equation(fit.b0, fit.b1) + '</text>');
-    }
-
-    $("plot").innerHTML = g.join("");
+    out.push('<text x="' + (M.left + plotW / 2) + '" y="' + (CONFIG.height - 8) + '" text-anchor="middle" font-size="14">X</text>');
+    out.push('<text transform="translate(14 ' + (M.top + plotH / 2) + ') rotate(-90)" text-anchor="middle" font-size="14">Y</text>');
+    return out.join("");
   }
 
-  // Random initial slope in [-1, 1.5], as in the original app
-  $("b1").value = (Math.round((Math.random() * 2.5 - 1) * 10) / 10).toFixed(1);
+  // Confidence band + regression line, spanning the range of the data
+  function svgFit(fit) {
+    var xs = data.map(function (d) { return d.x; });
+    var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
+    var steps = 80, upper = [], lower = [], k;
+    for (k = 0; k <= steps; k++) {
+      var x = xmin + (xmax - xmin) * k / steps;
+      var yhat = fit.b0 + fit.b1 * x;
+      var se = fit.s * Math.sqrt(1 / fit.n + Math.pow(x - fit.mx, 2) / fit.sxx);
+      upper.push(toX(x).toFixed(1) + "," + toY(yhat + fit.t * se).toFixed(1));
+      lower.unshift(toX(x).toFixed(1) + "," + toY(yhat - fit.t * se).toFixed(1));
+    }
+    return '<polygon points="' + upper.concat(lower).join(" ") + '" fill="' + CONFIG.colors.band + '" fill-opacity="' + CONFIG.bandOpacity + '"/>' +
+           '<line x1="' + toX(xmin) + '" y1="' + toY(fit.b0 + fit.b1 * xmin) + '" x2="' + toX(xmax) + '" y2="' + toY(fit.b0 + fit.b1 * xmax) +
+           '" stroke="' + CONFIG.colors.fit + '" stroke-width="' + CONFIG.fitLineWidth + '"/>';
+  }
 
-  ["show_line", "show_reg"].forEach(function (id) { $(id).addEventListener("change", draw); });
-  ["b0", "b1"].forEach(function (id) { $(id).addEventListener("input", draw); });
-  $("new_data").addEventListener("click", function () { newData(); draw(); });
+  function svgPoints() {
+    return data.map(function (d) {
+      return '<circle cx="' + toX(d.x).toFixed(1) + '" cy="' + toY(d.y).toFixed(1) + '" r="' + CONFIG.pointRadius + '" fill="' + CONFIG.colors.point + '"/>';
+    }).join("");
+  }
+
+  // The learner's line, drawn across the full x range
+  function svgUserLine(b0, b1) {
+    return '<line x1="' + toX(-A) + '" y1="' + toY(b0 - b1 * A) + '" x2="' + toX(A) + '" y2="' + toY(b0 + b1 * A) +
+           '" stroke="' + CONFIG.colors.user + '" stroke-width="' + CONFIG.userLineWidth + '"/>';
+  }
+
+  function svgTitle(text, y, color) {
+    return '<text x="' + M.left + '" y="' + y + '" font-size="17" fill="' + color + '">' + text + '</text>';
+  }
+
+  /* ---------- E. DRAW ---------- */
+  function draw() {
+    var showLine = el("show_line").checked, showReg = el("show_reg").checked;
+    var b0 = parseFloat(el("b0").value), b1 = parseFloat(el("b1").value);
+
+    el("b0v").textContent = fmt1(b0);
+    el("b1v").textContent = fmt1(b1);
+    el("controls").hidden = !showLine;               // sliders only visible when "Play with" is ticked
+
+    var fit = showReg ? fitOLS() : null;
+    var svg = '<defs><clipPath id="clip"><rect x="' + M.left + '" y="' + M.top + '" width="' + plotW + '" height="' + plotH + '"/></clipPath></defs>' +
+              svgAxes() +
+              '<g clip-path="url(#clip)">' +         // everything inside is cut at the plot frame
+                (showReg ? svgFit(fit) : "") +       // drawing order = stacking order: band, points, user line
+                svgPoints() +
+                (showLine ? svgUserLine(b0, b1) : "") +
+              '</g>' +
+              (showLine ? svgTitle("Line with selected values:  " + equationText(b0, b1), 26, CONFIG.colors.user) : "") +
+              (showReg ? svgTitle("Computed regression line:  " + equationText(fit.b0, fit.b1), 52, CONFIG.colors.fit) : "");
+    el("plot").innerHTML = svg;
+  }
+
+  /* ---------- F. INIT ---------- */
+  function setSlider(id, cfg, start) {
+    var s = el(id);
+    s.min = cfg.min; s.max = cfg.max; s.step = cfg.step;
+    s.value = start;                                 // set last, after min/max/step
+  }
+
+  var slope = CONFIG.randomSlope;
+  setSlider("b0", CONFIG.sliderB0, CONFIG.sliderB0.start);
+  setSlider("b1", CONFIG.sliderB1, Math.round((slope.min + Math.random() * (slope.max - slope.min)) * 10) / 10);
+
+  ["show_line", "show_reg"].forEach(function (id) { el(id).addEventListener("change", draw); });
+  ["b0", "b1"].forEach(function (id) { el(id).addEventListener("input", draw); });
+  el("new_data").addEventListener("click", function () { newData(); draw(); });
 
   newData();
   draw();
