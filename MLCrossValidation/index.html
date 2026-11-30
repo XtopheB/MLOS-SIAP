@@ -87,7 +87,7 @@
   <p class="subtitle" data-text="subtitle"></p>
   <p class="author"><span data-text="author"></span> – <em data-text="version"></em></p>
 
-  <details id="help" open>
+  <details id="help">
     <summary data-text="helpSummary"></summary>
     <div class="helpbody" data-text="helpHtml"></div>
   </details>
@@ -128,7 +128,7 @@
     author: "Christophe Bontemps",
     version: "<i>November 2026 - V3.1</i>",
 
-    helpSummary: "How to use this exercise (read this carefully)",
+    helpSummary: "How to use this exercise (unfold and read this carefully)",
     helpHtml: `
       <p><b>Objective:</b> A Machine Learning model is judged or "validated" on data it has not seen before. Here, two points are
       set aside, or <i>hidden</i> from the model, and will constitute our  <i>validation set</i>. 
@@ -154,7 +154,7 @@
       <th style="padding: 11px; border: 1px solid #dcdcdc;">Validation Set</th>
       <th style="padding: 11px; border: 1px solid #dcdcdc;">MSE Linear</th>
       <th style="padding: 11px; border: 1px solid #dcdcdc;">MSE Quadratic</th>
-      <th style="padding: 11px; border: 1px solid #dcdcdc;">Validation Points couple (Optional)</th>
+      <th style="padding: 11px; border: 1px solid #dcdcdc;">Validation Points Couple (Optional)</th>
     </tr>
   </thead>
   <tbody>
@@ -180,7 +180,7 @@
 </table>
 
 <span style="font-size:0.9em;">
-  Recall that MSE =
+  Recall that, with 2 points, MSE =
   <span style="display:inline-block; text-align:center; vertical-align:middle;">
     <span style="display:block; border-bottom:1px solid #000; padding:0 4px;">
       (<i>y</i><sub>obs,1</sub> - <i>y</i><sub>pred,1</sub>)<sup>2</sup> +
