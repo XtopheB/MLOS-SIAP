@@ -95,7 +95,6 @@
       <h3 data-text="qualityTitle"></h3>
       <table class="metrics">
         <tr><td id="l_val"></td><td id="m_val"></td></tr>
-        <tr><td id="l_train"></td><td id="m_train"></td></tr>
         <tr><td id="l_base"></td><td id="m_base"></td></tr>
         <tr><td id="l_leaves"></td><td id="m_leaves"></td></tr>
       </table>
@@ -107,6 +106,14 @@
         <tr><th class="cls1"></th><td id="c11"></td><td id="c10"></td></tr>
         <tr><th class="cls0"></th><td id="c01"></td><td id="c00"></td></tr>
       </table>
+
+      <h3 data-text="otherTitle"></h3>
+      <table class="metrics">
+        <tr><td id="l_sens"></td><td id="m_sens"></td></tr>
+        <tr><td id="l_spec"></td><td id="m_spec"></td></tr>
+        <tr><td id="l_kappa"></td><td id="m_kappa"></td></tr>
+      </table>
+      <p style="margin-top:8px;font-size:12px" id="posNote"></p>
     </div>
 
     <div class="main">
@@ -117,8 +124,8 @@
           <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
           <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
           <button type="button" id="zoomFit" data-text="zoomFit"></button>
-          <span class="legend" id="treeLegend"></span>
         </div>
+        <div class="legend" id="treeLegend" style="margin-bottom:8px"></div>
         <div id="treeWrap"><svg id="tree" role="img" aria-label="Decision tree"></svg></div>
         <p id="treeHint" style="margin:6px 0 0;font-size:12px"></p>
       </div>
@@ -167,9 +174,11 @@
       <ol>
         <li>Start with the highest complexity (slider fully to the right): the tree is a single node that
             predicts the most frequent class for everybody. Its accuracy is the <i>baseline</i> to beat.</li>
-        <li>Lower the complexity step by step and read the tree: which variable splits first? Which groups
-            are predicted as married?</li>
-        <li>Follow the validation accuracy and the confusion matrix, and the chart at the bottom.</li>
+        <li>Lower the complexity step by step and read the tree: the variable used in each decision is
+            written in the header of its box, and the branches give the condition. Which variable splits
+            first? Which groups are predicted as married?</li>
+        <li>Follow the validation accuracy, the confusion matrix and the other statistics, and the chart
+            at the bottom.</li>
         <li>Go down to the lowest complexity: the tree becomes huge. Compare the training and the
             validation accuracy.</li>
         <li>Choose a complexity that gives a good validation accuracy and a tree you could explain.</li>
@@ -177,9 +186,8 @@
       <p><b>To think about.</b> Is the best tree much better than the baseline? What happens to the training
       accuracy when the tree grows, and to the validation accuracy? Is education a cause of early marriage,
       or also a consequence?</p>`,
-    dataNote: "Data: random sample of {total} women aged 15-49 from a Demographic and Health Survey (Bangladesh). " +
-              "{nTrain} women form the training sample and {nVal} the validation sample. " +
-              "Married = married before age 18.",
+    dataNote: "Data: sample of {total} women aged 15-49. {nTrain} women form the training sample and " +
+              "{nVal} the validation sample. Married = married before age 18.",
 
     complexityTitle: "Model complexity",
     complexityLabel: "Complexity parameter value:",
@@ -187,21 +195,29 @@
                     "The highest value is a single node.",
     qualityTitle: "Quality of the prediction",
     labelVal: "Accuracy, validation sample",
-    labelTrain: "Accuracy, training sample",
     labelBase: "Baseline: always predict {cls}",
     labelLeaves: "Number of leaves",
     confTitle: "Confusion matrix (validation sample)",
     actual: "Actual",
     predicted: "Predicted",
+    otherTitle: "Other statistics",
+    labelSens: "Sensitivity",
+    labelSpec: "Specificity",
+    labelKappa: "Kappa",
+    posNote: "Validation sample. Positive class = {cls}. Sensitivity = {cls} correctly predicted; " +
+             "specificity = {neg} correctly predicted.",
+    notAvailable: "n/a",
+    varsLegend: "Variable used in the decision (number of splits):",
+    leavesLegend: "Leaves (predicted class):",
 
     classes: ["Unmarried", "Married"],           // index = value of the target (0, 1)
     treeTitle: "Decision tree estimated on the training sample (N = {n})",
     zoomLabel: "Zoom:",
     zoomFit: "Fit",
-    treeHint: "Hover over a node for details. Edge labels give the condition for the left and right branches. " +
-              "Colour intensity grows with the share of the predicted class.",
-    treeHintBig: "This tree is too large to print labels: nodes are shown as dots. Hover over a node for details, " +
-                 "or zoom in. Colour intensity grows with the share of the predicted class.",
+    treeHint: "Each decision box names the variable used; the branches give the condition (left / right). " +
+              "Hover over a node for details. Colour intensity grows with the share of the predicted class.",
+    treeHintBig: "This tree is too large to print labels: decisions are dots coloured by variable, leaves are squares " +
+                 "coloured by class. Hover over a node for details, or zoom in.",
     probLabel: "p(Married)",
     rootPath: "All women in the training sample",
 
@@ -218,7 +234,7 @@
     helpOpen: true,                  // true = helper open at first load, false = folded
 
     // Complexity slider
-    slider: { min: 0, max: 1.8, step: 0.2, start: 1.8 },   // start 1.8 = single node (the baseline)
+    slider: { min: 0, max: 1.8, step: 0.2, start: 1.6 },   // 1.6 = a first small tree; 1.8 = single node
     // Slider value -> cp (minimum relative gain of a split):
     //   0 = fully grown tree; first step = cpLow; then geometric steps up to
     //   cpHighFactor x gain of the best first split (a tree with 2 leaves);
@@ -234,12 +250,12 @@
     // Tree drawing
     labelMaxLeaves: 25,              // up to this many leaves: boxes with text; above: dots
     minLabelZoom: 0.7,               // boxes with text are never shown smaller than this at first display
-    box:     { w: 120, h: 54, gapX: 10, gapY: 46 },
+    box:     { w: 124, h: 58, gapX: 10, gapY: 46 },
     compact: { w: 8,   h: 8,  gapX: 3,  gapY: 18 },
     padding: 10,
 
     // Appearance
-    colors: { class: ["#00BFC4", "#F8766D"], edge: "#9aa3ab", text: "#222",
+    colors: { class: ["#00BFC4", "#F8766D"], edge: "#9aa3ab", text: "#222", headerText: "#fff",
               train: "#2874A6", val: "#e26d8c", baseline: "#888", grid: "#ebebeb", axis: "#4d4d4d" }
   };
 
@@ -250,15 +266,14 @@
 
   // Variables used by the tree. kind "ord": ordered (split "<= value"); kind "cat": unordered categories.
   var FEATURES = [
-    { name: "Education", kind: "ord", nvals: 6,
-      labels: ["No education", "Incomplete primary", "Complete primary", "Incomplete secondary", "Complete secondary", "Higher"],
-      short:  ["No educ.", "Inc. primary", "Comp. primary", "Inc. secondary", "Comp. secondary", "Higher"] },
-    { name: "Age", kind: "ord", nvals: 50 },
-    { name: "Wealth", kind: "ord", nvals: 5,
+    { name: "Education", kind: "ord", nvals: 6, color: "#2874A6",
+      labels: ["None", "Some primary", "Primary", "Some secondary", "Secondary", "Higher"] },
+    { name: "Age", kind: "ord", nvals: 50, color: "#8E44AD" },
+    { name: "Wealth", kind: "ord", nvals: 5, color: "#CA6F1E",
       labels: ["Poorest", "Poorer", "Middle", "Richer", "Richest"] },
-    { name: "Region", kind: "cat", nvals: 7,
-      labels: ["Barisal", "Chittagong", "Dhaka", "Khulna", "Rajshahi", "Rangpur", "Sylhet"] },
-    { name: "Residence", kind: "cat", nvals: 2, labels: ["Rural", "Urban"] }
+    { name: "Region", kind: "cat", nvals: 7, color: "#5B7A1A",
+      labels: ["A", "B", "C", "D", "E", "F", "G"] },
+    { name: "Residence", kind: "cat", nvals: 2, color: "#566573", labels: ["Rural", "Urban"] }
   ];
   var Y = [], trainIdx = [], valIdx = [];
   FEATURES.forEach(function (F) { F.col = []; });
@@ -362,7 +377,7 @@
   function branchText(split) {
     var F = FEATURES[split.f], i, L = [], R = [];
     if (F.kind === "ord") {
-      var lab = F.short ? F.short[split.thr] : (F.labels ? F.labels[split.thr] : split.thr);
+      var lab = F.labels ? F.labels[split.thr] : split.thr;
       return ["≤ " + lab, "> " + lab];
     }
     for (i = 0; i < F.nvals; i++) (split.mask[i] ? L : R).push(F.labels[i]);
@@ -378,8 +393,9 @@
       if (!nd.left) { nd.cx = x + c.w / 2; x += slot; }
       else {
         var t = branchText(nd.split), F = FEATURES[nd.split.f];
-        walk(nd.left, path.concat(F.name + " " + t[0]));
-        walk(nd.right, path.concat(F.name + " " + t[1]));
+        var verb = F.kind === "cat" ? " in " : " ";    // "Education ≤ Primary" / "Region in A, C"
+        walk(nd.left, path.concat(F.name + verb + t[0]));
+        walk(nd.right, path.concat(F.name + verb + t[1]));
         nd.cx = (nd.left.cx + nd.right.cx) / 2;
       }
       nd.cy = nd.depth * rowH + c.h / 2;
@@ -413,16 +429,25 @@
       });
     });
     L.nodes.forEach(function (nd) {
-      var f = nodeFill(nd), x = nd.cx - c.w / 2, y = nd.cy - c.h / 2;
+      var f = nodeFill(nd), x = nd.cx - c.w / 2, y = nd.cy - c.h / 2, F = nd.left ? FEATURES[nd.split.f] : null;
       out.push('<g><title>' + nodeTitle(nd) + '</title>');
       if (compact) {
-        out.push('<circle cx="' + nd.cx.toFixed(1) + '" cy="' + nd.cy + '" r="' + (c.w / 2) + '" fill="' + f.color + '" fill-opacity="' + f.opacity + '" stroke="' + f.color + '" stroke-width="0.8"/>');
+        if (F) out.push('<circle cx="' + nd.cx.toFixed(1) + '" cy="' + nd.cy + '" r="' + (c.w / 2 + 0.5) + '" fill="' + F.color + '"/>');         // decision: colour = variable
+        else out.push('<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + c.w + '" height="' + c.h + '" fill="' + f.color + '" fill-opacity="' + f.opacity + '" stroke="' + f.color + '" stroke-width="0.8"/>');  // leaf: colour = class
       } else {
-        var first = nd.left ? FEATURES[nd.split.f].name : TEXT.classes[nd.pred];
-        out.push('<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + c.w + '" height="' + c.h + '" rx="6" fill="' + f.color + '" fill-opacity="' + f.opacity + '" stroke="' + f.color + '"/>');
-        out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + (y + 17) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + C.text + '">' + first + '</text>');
-        out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + (y + 32) + '" text-anchor="middle" font-size="11" fill="' + C.text + '">' + TEXT.probLabel + ' = ' + (nd.pos / nd.n).toFixed(2) + '</text>');
-        out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + (y + 46) + '" text-anchor="middle" font-size="11" fill="' + C.text + '">n = ' + num(nd.n) + ' (' + pct(nd.n / trainN, 0) + ')</text>');
+        out.push('<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + c.w + '" height="' + c.h + '" rx="6" fill="' + f.color + '" fill-opacity="' + f.opacity + '" stroke="' + (F ? F.color : f.color) + '" stroke-width="' + (F ? 1.5 : 1) + '"/>');
+        var t1 = y + 17, t2 = y + 35, t3 = y + 50;
+        if (F) {                                          // header band with the variable of the decision
+          var hh = 23, r = 6, xr = x + c.w;
+          out.push('<path d="M' + x.toFixed(1) + ' ' + (y + hh) + 'V' + (y + r) + 'Q' + x.toFixed(1) + ' ' + y + ' ' + (x + r).toFixed(1) + ' ' + y +
+                   'H' + (xr - r).toFixed(1) + 'Q' + xr.toFixed(1) + ' ' + y + ' ' + xr.toFixed(1) + ' ' + (y + r) + 'V' + (y + hh) + 'Z" fill="' + F.color + '"/>');
+          out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + (y + 16) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + C.headerText + '">' + F.name + '</text>');
+          t2 = y + 38; t3 = y + 52;
+        } else {
+          out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + t1 + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + C.text + '">' + TEXT.classes[nd.pred] + '</text>');
+        }
+        out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + t2 + '" text-anchor="middle" font-size="11" fill="' + C.text + '">' + TEXT.probLabel + ' = ' + (nd.pos / nd.n).toFixed(2) + '</text>');
+        out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + t3 + '" text-anchor="middle" font-size="11" fill="' + C.text + '">n = ' + num(nd.n) + ' (' + pct(nd.n / trainN, 0) + ')</text>');
       }
       out.push('</g>');
     });
@@ -492,15 +517,30 @@
     el("treeHint").textContent = view.compact ? TEXT.treeHintBig : TEXT.treeHint;
     startZoom();
 
-    // Quality measures and confusion matrix (validation sample)
+    // Legend: variables used by the decisions of this tree (with number of splits)
+    var used = FEATURES.map(function () { return 0; });
+    (function count(nd) { if (nd.left) { used[nd.split.f]++; count(nd.left); count(nd.right); } })(tree);
+    el("treeLegend").innerHTML = '<b>' + TEXT.varsLegend + '</b>' +
+      FEATURES.map(function (F, i) {
+        return '<span style="opacity:' + (used[i] ? 1 : 0.4) + '"><i class="sw" style="background:' + F.color + '"></i>' + F.name + ' (' + used[i] + ')</span>';
+      }).join("") + '<b style="margin-left:10px">' + TEXT.leavesLegend + '</b>' +
+      '<span><i class="sw" style="background:' + C.class[1] + '"></i>' + TEXT.classes[1] + '</span>' +
+      '<span><i class="sw" style="background:' + C.class[0] + '"></i>' + TEXT.classes[0] + '</span>';
+
+    // Quality measures, confusion matrix and other statistics (validation sample)
     el("m_val").textContent = pct(p.val);
-    el("m_train").textContent = pct(p.train);
     el("m_base").textContent = pct(p.base);
     el("m_leaves").textContent = num(p.leaves);
     var cm = [[0, 0], [0, 0]];                         // cm[actual][predicted]
     valIdx.forEach(function (i) { cm[Y[i]][predict(tree, i)]++; });
     el("c11").textContent = num(cm[1][1]); el("c10").textContent = num(cm[1][0]);
     el("c01").textContent = num(cm[0][1]); el("c00").textContent = num(cm[0][0]);
+
+    var tp = cm[1][1], fn = cm[1][0], fp = cm[0][1], tn = cm[0][0], n = tp + fn + fp + tn;
+    var acc = (tp + tn) / n, chance = ((tp + fp) * (tp + fn) + (fn + tn) * (fp + tn)) / (n * n);   // Cohen's kappa
+    el("m_sens").textContent = tp + fn > 0 ? pct(tp / (tp + fn)) : TEXT.notAvailable;
+    el("m_spec").textContent = tn + fp > 0 ? pct(tn / (tn + fp)) : TEXT.notAvailable;
+    el("m_kappa").textContent = chance < 1 ? ((acc - chance) / (1 - chance)).toFixed(3) : TEXT.notAvailable;
 
     el("chart").innerHTML = svgChart(curve, k);
   }
@@ -514,15 +554,14 @@
   el("treeTitle").textContent = tpl(TEXT.treeTitle, { n: num(trainN) });
   var majority = trainPos * 2 > trainN ? 1 : 0;        // class predicted by the single-node tree
   el("l_val").textContent = TEXT.labelVal;
-  el("l_train").textContent = TEXT.labelTrain;
   el("l_base").textContent = tpl(TEXT.labelBase, { cls: TEXT.classes[majority] });
   el("l_leaves").textContent = TEXT.labelLeaves;
+  el("l_sens").textContent = TEXT.labelSens;
+  el("l_spec").textContent = TEXT.labelSpec;
+  el("l_kappa").textContent = TEXT.labelKappa;
+  el("posNote").textContent = tpl(TEXT.posNote, { cls: TEXT.classes[1], neg: TEXT.classes[0] });
   Array.prototype.forEach.call(document.querySelectorAll(".cls1"), function (n) { n.textContent = TEXT.classes[1]; });
   Array.prototype.forEach.call(document.querySelectorAll(".cls0"), function (n) { n.textContent = TEXT.classes[0]; });
-  el("treeLegend").innerHTML =
-    '<span><i class="sw" style="background:' + C.class[1] + '"></i>' + TEXT.classes[1] + '</span>' +
-    '<span><i class="sw" style="background:' + C.class[0] + '"></i>' + TEXT.classes[0] + '</span>';
-
   var s = el("cp"), S = CONFIG.slider;
   s.min = S.min; s.max = S.max; s.step = S.step; s.value = S.start;   // value set last
 
