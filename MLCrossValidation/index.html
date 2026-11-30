@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visualizing Training and Validation Samples</title>
 
+
 <!-- =====================================================================
      1. CSS  (look and layout; colours are defined once in :root)
      ===================================================================== -->
@@ -127,21 +128,61 @@
     author: "Christophe Bontemps",
     version: "November 2026 - V3",
 
-    helpSummary: "How to use this exercise",
+    helpSummary: "How to use this exercise (read this carefully)",
     helpHtml: `
-      <p><b>Objective.</b> A Machine Learning model is judged on data it has not seen. Here, two points are
-      set aside (the <i>validation set</i>). The model is estimated on the other points (the <i>training set</i>)
-      and then tested on the two points it has never seen.</p>
+      <p><b>Objective:</b> A Machine Learning model is judged or "validated" on data it has not seen before. Here, two points are
+      set aside, or <i>hidden</i> from the model, and will constitute our  <i>validation set</i>. 
+      The model is then estimated on the other points (the <i>training set</i>) with all points but the two. 
+      The regression line will thus change from the original computation with all points.  
+      Then, this new model, with only N-2 = 9 points is tested on the two points it has never seen.</p>
+      
+      <p><b>Your duty:</b>
+      You will compare the linear and the quadratic model based on their performance on the validation set (2 points here). 
       <ol>
-        <li>Select two different validation points in the lists below, or press <i>Random pair</i>.
-            They turn pink and are removed from the estimation.</li>
+        <li>Select <b>two</b> different validation points in the lists below, or press <i>Random pair</i>.
+            They turn <span class="pink">pink</span> and are removed from the estimation.</li>
         <li>In the <b>Linear</b> tab, compare the line estimated on the training points (blue) with the line
             estimated on all the points (dashed grey).</li>
-        <li>Read the errors and the Mean Squared Error (MSE) on the two validation points. Write it down.</li>
-        <li>Rerun with another validation pair, then repeat in the <b>Quadratic</b> tab.</li>
+        <li>Read the Mean Squared Error (MSE) based on the two validation points. <b>Write it down</b>.</li>
+        <li> In the <b>Quadratic</b> tab, read the MSE for the Quadradic model, and <b>Write it down</b>.</li>
+        <li> Rerun 2 times for other pair of points  </li>
       </ol>
-      <p><b>To think about.</b> Which model predicts the validation points better, the straight line or the
-      parabola? Does a better fit on the training sample always give better predictions on new points?</p>`,
+      <p> In the end, you'll have: </p>
+      <table style="border-collapse: collapse; width: 50%; font-family: Arial, sans-serif; ">
+  <thead>
+    <tr style="background-color: #2874A6;">
+      <th style="padding: 12px; border: 1px solid #dcdcdc;">Validation Set</th>
+      <th style="padding: 12px; border: 1px solid #dcdcdc;">MSE Linear</th>
+      <th style="padding: 12px; border: 1px solid #dcdcdc;">MSE Quadratic</th>
+      <th style="padding: 12px; border: 1px solid #dcdcdc;">Validation Points (Optional)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="background-color: 2874A6;">
+      <td style="padding: 10px; border: 1px solid #dcdcdc;"><strong>Set 1</strong></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+    </tr>
+    <tr>
+      <td style="padding: 10px; border: 1px solid 2874A6;"><strong>Set 2</strong></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+    </tr>
+    <tr style="background-color: #f8f9fc;">
+      <td style="padding: 10px; border: 1px solid 2874A6;"><strong>Set 3</strong></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+      <td style="border: 1px solid #dcdcdc;"></td>
+    </tr>
+  </tbody>
+</table>
+      
+      <p><b>What is your conclusion? </b></p>
+      <p> Based on the Mean Square Error (MSE) on the <b>validation set</b>, which model predicts the best? 
+      Does a better fit on the training sample always give better predictions on new points?</p>
+      <p><i> Your can hide this information using the top <span style ="color:#2874A6"><b>blue arrow</span></b></i> </p>`,
 
     selectTitle: 'Select 2 validation <span class="pink">points</span>',
     selectNote: "These points will be removed from the regression computation.",
@@ -163,7 +204,7 @@
     mseTitle: "How good is our model on the validation set?",
     mseValidation: "Mean Squared Error, validation sample",
     mseTraining: "Mean Squared Error, training sample",
-    rerun: "Let's write this down and rerun for another validation set.",
+    rerun: "<b>Write this down</b> and rerun for another validation set.",
     fullTitle: "Points, predictions and errors",
     fullNote: "Validation points highlighted.",
     headers: { row: "Row", x: "x", y: "y", pred: "Predicted", err: "Error", err2: "Error squared", val: "Validation" },
