@@ -130,14 +130,15 @@
 
     helpSummary: "How to use this exercise (unfold and read this carefully)",
     helpHtml: `
-      <p><b>Objective:</b> A Machine Learning model is judged or "validated" on data it has not seen before. Here, two points are
-      set aside, or <i>hidden</i> from the model, and will constitute our  <i>validation set</i>. 
-      The model is then estimated on the other points (the <i>training set</i>) with all points but the two. 
+      <p><b>Objective:</b> A Machine Learning model is judged or "validated" on data it has not seen before, <i>the validation set</i>.
+      Here, our validation set will be of two points that <b>you</b> will choose to
+      set aside, and <i>hide</i> from the model. 
+      The model is then estimated on the remaining points (the <i>training set</i>) with all points but the two. 
       The regression line will thus change from the original computation with all points.  
       Then, this new model, with only N-2 = 9 points is tested on the two points it has never seen.</p>
       
       <p><b>Your duty:</b>
-      You will compare the linear and the quadratic model based on their performance on the validation set (2 points here). 
+      You will compare the linear and the quadratic model based on their performance to <b>predict</b> the validation set (2 points here). 
       <ol>
         <li>Select <b>two</b> different validation points in the lists below, or press <i>Random pair</i>.
             They turn <span class="pink">pink</span> and are removed from the estimation.</li>
