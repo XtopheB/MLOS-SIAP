@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizing Training and Validation Samples</title>
+
+<!-- =====================================================================
+     1. CSS  (look and layout; colours are defined once in :root)
+     ===================================================================== -->
+<style>
+  :root {
+    --siap: #2874A6;        /* page blue: headings, tabs, labels */
+    --train: #0385a8;       /* points and training line in the plots */
+    --pink: #FFC0CB;        /* validation points */
+    --pink-row: #FFB6C1;    /* validation rows in the tables */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 15px 20px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43; color: #333; background: #fff; }
+  h1 { font-size: 26px; font-weight: 500; margin: 0 0 6px; }
+  h4 { font-size: 16px; font-weight: 500; margin: 0 0 8px; }
+  .subtitle { font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+  .author { font-size: 16px; font-weight: 500; color: var(--siap); margin: 0 0 14px; }
+
+  /* Foldable helper */
+  details { background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 10px 16px; margin-bottom: 14px; }
+  summary { cursor: pointer; font-size: 16px; font-weight: 700; color: var(--siap); }
+  .helpbody { margin-top: 8px; }
+  .helpbody p { margin: 0 0 8px; }
+  .helpbody ol { margin: 0 0 8px; padding-left: 22px; }
+
+  /* Validation point selectors */
+  .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; }
+  .controls h4 { color: var(--siap); margin: 0 0 4px; }
+  .controls p { margin: 0; }
+  .controls .intro { flex: 1 1 300px; }
+  .pink { color: #e26d8c; }
+  .controls label { display: flex; flex-direction: column; gap: 3px; font-weight: 700; color: var(--siap); }
+  select { font: inherit; padding: 5px 8px; min-width: 90px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+  button { font: inherit; color: #fff; background: var(--siap); border: 1px solid var(--siap); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: #1f5d85; }
+  :focus-visible { outline: 2px solid var(--siap); outline-offset: 2px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--siap); margin-bottom: 16px; }
+  .tabs button { color: var(--siap); background: #fff; border: 1px solid #ddd; border-bottom: 0; border-radius: 4px 4px 0 0; padding: 8px 18px; font-weight: 700; }
+  .tabs button[aria-selected="true"] { color: #fff; background: var(--siap); border-color: var(--siap); }
+
+  /* Panel layout: plot | fit information, full table below */
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .plotbox { flex: 1 1 380px; min-width: 0; }
+  .info { flex: 1 1 320px; min-width: 0; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 16px; }
+  .info h4 { color: var(--siap); }
+  .info p { margin: 0 0 10px; }
+  .equation { font-size: 16px; font-weight: 700; margin: 0 0 10px; }
+  .msg { font-style: italic; }
+  .mse { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 10px; }
+  .mse div { background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 6px 12px; }
+  .mse b { display: block; font-size: 20px; font-style: italic; }
+  .full { margin-top: 18px; overflow-x: auto; }
+  .full h4 { color: var(--siap); margin-bottom: 4px; }
+
+  /* Tables */
+  table { border-collapse: collapse; background: #fff; }
+  th, td { border: 1px solid #ddd; padding: 5px 12px; text-align: right; font-variant-numeric: tabular-nums; }
+  th { background: #eaf1f7; }
+  tr.val td { background: var(--pink-row); }
+
+  /* Plot and legend */
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; margin: 6px 0 0 8px; }
+  .legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+  .sw-line { width: 22px; border-top: 3px solid var(--train); }
+  .sw-dash { width: 22px; border-top: 2px dashed #999; }
+  .sw-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pink); border: 1px solid #e58aa0; }
+</style>
+</head>
+
+<body>
+<!-- =====================================================================
+     2. HTML  (page skeleton only: every visible text is filled in from
+        the TEXT block of the script via the data-text attributes)
+     ===================================================================== -->
+  <h1 data-text="title"></h1>
+  <p class="subtitle" data-text="subtitle"></p>
+  <p class="author"><span data-text="author"></span> – <em data-text="version"></em></p>
+
+  <details id="help" open>
+    <summary data-text="helpSummary"></summary>
+    <div class="helpbody" data-text="helpHtml"></div>
+  </details>
+
+  <div class="controls">
+    <div class="intro">
+      <h4 data-text="selectTitle"></h4>
+      <p data-text="selectNote"></p>
+    </div>
+    <label><span data-text="first"></span><select id="p1"></select></label>
+    <label><span data-text="second"></span><select id="p2"></select></label>
+    <button type="button" id="random" data-text="randomBtn"></button>
+  </div>
+
+  <div class="tabs" id="tabs" role="tablist"></div>   <!-- tab buttons: built from CONFIG.models -->
+  <div id="panels"></div>                              <!-- one panel per model: built from CONFIG.models -->
+
+<!-- =====================================================================
+     3. JAVASCRIPT
+        A. TEXT          - every visible text (edit here to rewrite the wording)
+        B. CONFIG        - data points, models, axes, appearance
+        C. MATH          - polynomial least squares, prediction, mean
+        D. ANALYSIS      - fit on the training points, errors, MSE
+        E. DRAWING       - SVG plot, tables and information panel (return HTML text)
+        F. UPDATE        - redraws everything from the two dropdowns
+        G. INIT          - fills texts, builds dropdowns, tabs and panels
+     ===================================================================== -->
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- A. TEXT ----------
+     Every visible text lives here. Placeholders {n}, {k} are replaced by numbers.
+     helpHtml and selectTitle may contain HTML. */
+  var TEXT = {
+    title: "Visualizing Training and Validation Samples",
+    subtitle: "An exercise to understand how Machine Learning works",
+    author: "Christophe Bontemps",
+    version: "November 2026 - V3",
+
+    helpSummary: "How to use this exercise",
+    helpHtml: `
+      <p><b>Objective.</b> A Machine Learning model is judged on data it has not seen. Here, two points are
+      set aside (the <i>validation set</i>). The model is estimated on the other points (the <i>training set</i>)
+      and then tested on the two points it has never seen.</p>
+      <ol>
+        <li>Select two different validation points in the lists below, or press <i>Random pair</i>.
+            They turn pink and are removed from the estimation.</li>
+        <li>In the <b>Linear</b> tab, compare the line estimated on the training points (blue) with the line
+            estimated on all the points (dashed grey).</li>
+        <li>Read the errors and the Mean Squared Error (MSE) on the two validation points. Write it down.</li>
+        <li>Rerun with another validation pair, then repeat in the <b>Quadratic</b> tab.</li>
+      </ol>
+      <p><b>To think about.</b> Which model predicts the validation points better, the straight line or the
+      parabola? Does a better fit on the training sample always give better predictions on new points?</p>`,
+
+    selectTitle: 'Select 2 validation <span class="pink">points</span>',
+    selectNote: "These points will be removed from the regression computation.",
+    first: "First point",
+    second: "Second point",
+    randomBtn: "Random pair",
+    noneOption: "–",
+
+    xAxis: "X Values",
+    yAxis: "Y Values",
+    legendTrain: "Fit on the training points",
+    legendAll: "Fit on all points",
+    legendVal: "Validation points",
+
+    noSelection: "Please select two different validation points.",
+    fitTitle: "Regression estimated on the training sample (N = {n})",
+    predictionNote: "With this regression, we can compute the prediction on the validation set ({k} points).",
+    validationTitle: "Predicted values and errors on the validation set",
+    mseTitle: "How good is our model on the validation set?",
+    mseValidation: "Mean Squared Error, validation sample",
+    mseTraining: "Mean Squared Error, training sample",
+    rerun: "Let's write this down and rerun for another validation set.",
+    fullTitle: "Points, predictions and errors",
+    fullNote: "Validation points highlighted.",
+    headers: { row: "Row", x: "x", y: "y", pred: "Predicted", err: "Error", err2: "Error squared", val: "Validation" },
+    yes: "yes",
+    no: "no",
+
+    // One entry per model of CONFIG.models (same key)
+    models: {
+      lin:  { tab: "Linear",    plotTitle: "Linear Regression on training sample" },
+      quad: { tab: "Quadratic", plotTitle: "Quadratic Regression on training sample" }
+    }
+  };
+
+  /* ---------- B. CONFIG ---------- */
+  var CONFIG = {
+    // The data: one [x, y] pair per point. The row number is the position in this list.
+    points: [[13, 7.5], [9, 9], [11, 8.5], [14, 10], [6, 7], [4, 4], [12, 11], [7, 5], [5, 5.5], [10, 8], [8, 7]],
+
+    // Models to compare: polynomial degree 1 = line, 2 = parabola (3 would also work)
+    models: [ { key: "lin", degree: 1 }, { key: "quad", degree: 2 } ],
+
+    // Axes
+    xLimits: [3, 15], yLimits: [2, 12],
+    xTicks: [4, 6, 8, 10, 12, 14], yTicks: [2, 4, 6, 8, 10, 12],
+
+    // Plot size in SVG units (must match the viewBox set in buildPanel) and margins
+    width: 560, height: 420,
+    margin: { left: 52, right: 18, top: 46, bottom: 48 },
+    curveSteps: 120,                // segments used to draw each fitted curve
+
+    // Appearance
+    colors: { point: "#0385a8", train: "#0385a8", all: "#999", validation: "#FFC0CB", validationEdge: "#e58aa0",
+              grid: "#d9d9d9", gridMinor: "#ebebeb", text: "#4d4d4d" },
+    pointRadius: 5, validationRadius: 7.5, lineWidth: 2.5, labelSize: 11
+  };
+
+  var POINTS = CONFIG.points, N = POINTS.length;
+  var C = CONFIG.colors, M = CONFIG.margin;
+  var plotW = CONFIG.width - M.left - M.right, plotH = CONFIG.height - M.top - M.bottom;
+  var X0 = CONFIG.xLimits[0], X1 = CONFIG.xLimits[1], Y0 = CONFIG.yLimits[0], Y1 = CONFIG.yLimits[1];
+
+  /* ---------- C. MATH ---------- */
+  // Least-squares polynomial of a given degree: returns [c0, c1, ..., cDegree]
+  // (y = c0 + c1 x + c2 x^2 ...). Solves the normal equations by Gaussian elimination.
+  function fitPoly(xs, ys, degree) {
+    var m = degree + 1, A = [], b = [], i, j, k, r;
+    for (i = 0; i < m; i++) { A.push(new Array(m).fill(0)); b.push(0); }
+    for (k = 0; k < xs.length; k++) {
+      for (i = 0; i < m; i++) {
+        b[i] += ys[k] * Math.pow(xs[k], i);
+        for (j = 0; j < m; j++) A[i][j] += Math.pow(xs[k], i + j);
+      }
+    }
+    for (i = 0; i < m; i++) {                          // forward elimination with partial pivoting
+      var piv = i;
+      for (r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+      var tA = A[i]; A[i] = A[piv]; A[piv] = tA;
+      var tb = b[i]; b[i] = b[piv]; b[piv] = tb;
+      for (r = i + 1; r < m; r++) {
+        var f = A[r][i] / A[i][i];
+        for (j = i; j < m; j++) A[r][j] -= f * A[i][j];
+        b[r] -= f * b[i];
+      }
+    }
+    var c = new Array(m).fill(0);
+    for (i = m - 1; i >= 0; i--) {                     // back substitution
+      var s = b[i];
+      for (j = i + 1; j < m; j++) s -= A[i][j] * c[j];
+      c[i] = s / A[i][i];
+    }
+    return c;
+  }
+  function predictPoly(c, x) {                         // Horner's rule
+    var y = 0;
+    for (var i = c.length - 1; i >= 0; i--) y = y * x + c[i];
+    return y;
+  }
+  function mean(a) { return a.reduce(function (s, v) { return s + v; }, 0) / a.length; }
+
+  /* ---------- D. ANALYSIS ---------- */
+  // Fit on ALL points (dashed grey line): computed once per model
+  var allFit = {};
+  CONFIG.models.forEach(function (m) {
+    allFit[m.key] = fitPoly(POINTS.map(function (p) { return p[0]; }), POINTS.map(function (p) { return p[1]; }), m.degree);
+  });
+
+  // Fit on the training points (all points except the two validation points) and compute errors.
+  // sel = array of 0-based indices of the validation points. Error = y - predicted.
+  function analyse(model, sel) {
+    var tx = [], ty = [];
+    POINTS.forEach(function (p, i) { if (sel.indexOf(i) < 0) { tx.push(p[0]); ty.push(p[1]); } });
+    var coef = fitPoly(tx, ty, model.degree);
+    var rows = POINTS.map(function (p, i) {
+      var pred = predictPoly(coef, p[0]), err = p[1] - pred;
+      return { row: i + 1, x: p[0], y: p[1], pred: pred, err: err, err2: err * err, val: sel.indexOf(i) >= 0 };
+    });
+    var val = rows.filter(function (r) { return r.val; }), train = rows.filter(function (r) { return !r.val; });
+    return { coef: coef, rows: rows, valRows: val, nTrain: train.length,
+             mseVal: mean(val.map(function (r) { return r.err2; })),
+             mseTrain: mean(train.map(function (r) { return r.err2; })) };
+  }
+
+  /* ---------- E. DRAWING (each function returns HTML / SVG text) ---------- */
+  function el(id) { return document.getElementById(id); }
+  function tpl(s, vars) { return s.replace(/\{(\w+)\}/g, function (_, k) { return vars[k]; }); }
+  function sx(x) { return M.left + (x - X0) / (X1 - X0) * plotW; }
+  function sy(y) { return M.top + (Y1 - y) / (Y1 - Y0) * plotH; }
+  function f2(v) { return v.toFixed(2).replace("-", "−"); }
+
+  // "y = 1.23 + 0.71·x − 0.02·x²"  (true coefficients of x and x², not orthogonal polynomials)
+  function equationText(c) {
+    var powers = ["", "·x", "·x²", "·x³"], s = "y = " + f2(c[0]);
+    for (var i = 1; i < c.length; i++) {
+      var r = Math.round(c[i] * 100) / 100;
+      s += (r < 0 ? " − " : " + ") + Math.abs(r).toFixed(2) + (powers[i] || "·x^" + i);
+    }
+    return s;
+  }
+
+  function svgGrid() {
+    var out = [], v, isMajor = function (t, list) { return list.indexOf(t) >= 0; };
+    for (v = Math.ceil(X0); v <= X1; v++) if (!isMajor(v, CONFIG.xTicks))
+      out.push('<line x1="' + sx(v) + '" y1="' + M.top + '" x2="' + sx(v) + '" y2="' + (M.top + plotH) + '" stroke="' + C.gridMinor + '" stroke-width="0.6"/>');
+    for (v = Math.ceil(Y0); v <= Y1; v++) if (!isMajor(v, CONFIG.yTicks))
+      out.push('<line x1="' + M.left + '" y1="' + sy(v) + '" x2="' + (M.left + plotW) + '" y2="' + sy(v) + '" stroke="' + C.gridMinor + '" stroke-width="0.6"/>');
+    CONFIG.xTicks.forEach(function (t) {
+      out.push('<line x1="' + sx(t) + '" y1="' + M.top + '" x2="' + sx(t) + '" y2="' + (M.top + plotH) + '" stroke="' + C.grid + '"/>');
+      out.push('<text x="' + sx(t) + '" y="' + (M.top + plotH + 18) + '" text-anchor="middle" font-size="12" fill="' + C.text + '">' + t + '</text>');
+    });
+    CONFIG.yTicks.forEach(function (t) {
+      out.push('<line x1="' + M.left + '" y1="' + sy(t) + '" x2="' + (M.left + plotW) + '" y2="' + sy(t) + '" stroke="' + C.grid + '"/>');
+      out.push('<text x="' + (M.left - 8) + '" y="' + (sy(t) + 4) + '" text-anchor="end" font-size="12" fill="' + C.text + '">' + t + '</text>');
+    });
+    out.push('<text x="' + (M.left + plotW / 2) + '" y="' + (CONFIG.height - 8) + '" text-anchor="middle" font-size="13">' + TEXT.xAxis + '</text>');
+    out.push('<text transform="translate(15 ' + (M.top + plotH / 2) + ') rotate(-90)" text-anchor="middle" font-size="13">' + TEXT.yAxis + '</text>');
+    return out.join("");
+  }
+
+  // Fitted curve drawn over the full x range of the plot (clipped at the y limits)
+  function svgCurve(coef, color, dashed) {
+    var pts = [];
+    for (var k = 0; k <= CONFIG.curveSteps; k++) {
+      var x = X0 + (X1 - X0) * k / CONFIG.curveSteps;
+      pts.push(sx(x).toFixed(1) + "," + sy(predictPoly(coef, x)).toFixed(1));
+    }
+    return '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + color + '" stroke-width="' + CONFIG.lineWidth + '"' + (dashed ? ' stroke-dasharray="7 5"' : "") + '/>';
+  }
+
+  // The whole plot of one model. selected = indices (0-based) to highlight; res = analysis or null.
+  function svgPlot(model, selected, res) {
+    var id = "clip-" + model.key, out = [];
+    out.push('<defs><clipPath id="' + id + '"><rect x="' + M.left + '" y="' + M.top + '" width="' + plotW + '" height="' + plotH + '"/></clipPath></defs>');
+    out.push(svgGrid());
+    out.push('<g clip-path="url(#' + id + ')">');
+    out.push(svgCurve(allFit[model.key], C.all, true));
+    if (res) out.push(svgCurve(res.coef, C.train, false));
+    POINTS.forEach(function (p, i) {                   // all points, validation ones larger and pink on top
+      if (selected.indexOf(i) < 0) out.push('<circle cx="' + sx(p[0]) + '" cy="' + sy(p[1]) + '" r="' + CONFIG.pointRadius + '" fill="' + C.point + '"/>');
+    });
+    selected.forEach(function (i) {
+      out.push('<circle cx="' + sx(POINTS[i][0]) + '" cy="' + sy(POINTS[i][1]) + '" r="' + CONFIG.validationRadius + '" fill="' + C.validation + '" stroke="' + C.validationEdge + '"/>');
+    });
+    POINTS.forEach(function (p, i) {                   // row number next to each point, to match the dropdowns
+      out.push('<text x="' + (sx(p[0]) + 9) + '" y="' + (sy(p[1]) - 7) + '" font-size="' + CONFIG.labelSize + '" fill="' + C.text + '"' +
+               (selected.indexOf(i) >= 0 ? ' font-weight="700"' : "") + '>' + (i + 1) + '</text>');
+    });
+    out.push('</g>');
+    out.push('<text x="' + M.left + '" y="26" font-size="16">' + TEXT.models[model.key].plotTitle + '</text>');
+    return out.join("");
+  }
+
+  function table(headers, rows, rowClass) {
+    return '<table><thead><tr>' + headers.map(function (h) { return '<th>' + h + '</th>'; }).join("") + '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr' + (rowClass && rowClass(r) ? ' class="val"' : "") + '>' + r.cells.map(function (c) { return '<td>' + c + '</td>'; }).join("") + '</tr>';
+      }).join("") + '</tbody></table>';
+  }
+  function rowCells(r) { return [r.row, r.x, r.y, f2(r.pred), f2(r.err), f2(r.err2)]; }
+
+  // Information next to the plot: equation, validation table, MSE
+  function infoHtml(res) {
+    var H = TEXT.headers;
+    if (!res) return '<p class="msg">' + TEXT.noSelection + '</p>';
+    var valTable = table([H.row, H.x, H.y, H.pred, H.err, H.err2], res.valRows.map(function (r) { return { cells: rowCells(r) }; }));
+    return '<h4>' + tpl(TEXT.fitTitle, { n: res.nTrain }) + '</h4>' +
+           '<p class="equation">' + equationText(res.coef) + '</p>' +
+           '<p>' + tpl(TEXT.predictionNote, { k: res.valRows.length }) + '</p>' +
+           '<h4>' + TEXT.validationTitle + '</h4>' + valTable +
+           '<h4 style="margin-top:14px">' + TEXT.mseTitle + '</h4>' +
+           '<div class="mse"><div>' + TEXT.mseValidation + '<b>' + f2(res.mseVal) + '</b></div>' +
+           '<div>' + TEXT.mseTraining + '<b>' + f2(res.mseTrain) + '</b></div></div>' +
+           '<p>' + TEXT.rerun + '</p>';
+  }
+
+  // Full table below: all points, validation rows highlighted
+  function fullHtml(res) {
+    var H = TEXT.headers;
+    if (!res) return "";
+    var rows = res.rows.map(function (r) { return { val: r.val, cells: rowCells(r).concat(r.val ? TEXT.yes : TEXT.no) }; });
+    return '<h4>' + TEXT.fullTitle + '</h4><p>' + TEXT.fullNote + '</p>' +
+           table([H.row, H.x, H.y, H.pred, H.err, H.err2, H.val], rows, function (r) { return r.val; });
+  }
+
+  /* ---------- F. UPDATE ---------- */
+  function readSelection() {                           // returns [] / [i] / [i, j] of 0-based indices
+    var a = el("p1").value, b = el("p2").value, sel = [];
+    if (a !== "") sel.push(parseInt(a, 10) - 1);
+    if (b !== "" && b !== a) sel.push(parseInt(b, 10) - 1);
+    return sel;
+  }
+  function syncOptions() {                             // a point chosen in one list is disabled in the other
+    [["p1", "p2"], ["p2", "p1"]].forEach(function (pair) {
+      var other = el(pair[1]).value;
+      Array.prototype.forEach.call(el(pair[0]).options, function (o) { o.disabled = (o.value !== "" && o.value === other); });
+    });
+  }
+  function update() {
+    syncOptions();
+    var sel = readSelection(), valid = sel.length === 2;
+    CONFIG.models.forEach(function (m) {
+      var res = valid ? analyse(m, sel) : null;
+      el("plot-" + m.key).innerHTML = svgPlot(m, sel, res);
+      el("info-" + m.key).innerHTML = infoHtml(res);
+      el("full-" + m.key).innerHTML = fullHtml(res);
+    });
+  }
+
+  /* ---------- G. INIT ---------- */
+  function applyTexts() {                              // fills every element that has a data-text attribute
+    Array.prototype.forEach.call(document.querySelectorAll("[data-text]"), function (node) {
+      node.innerHTML = TEXT[node.getAttribute("data-text")];
+    });
+  }
+  function fillSelect(id) {
+    var s = el(id), html = '<option value="">' + TEXT.noneOption + '</option>';
+    for (var i = 1; i <= N; i++) html += '<option value="' + i + '">' + i + '</option>';
+    s.innerHTML = html;
+  }
+  function buildPanel(m) {
+    var panel = document.createElement("section");
+    panel.id = "panel-" + m.key; panel.setAttribute("role", "tabpanel"); panel.hidden = true;
+    panel.innerHTML =
+      '<div class="row">' +
+        '<div class="plotbox"><svg id="plot-' + m.key + '" viewBox="0 0 ' + CONFIG.width + ' ' + CONFIG.height + '" role="img" aria-label="' + TEXT.models[m.key].plotTitle + '"></svg>' +
+          '<div class="legend"><span><i class="sw-line"></i>' + TEXT.legendTrain + '</span><span><i class="sw-dash"></i>' + TEXT.legendAll +
+          '</span><span><i class="sw-dot"></i>' + TEXT.legendVal + '</span></div></div>' +
+        '<div class="info" id="info-' + m.key + '"></div>' +
+      '</div>' +
+      '<div class="full" id="full-' + m.key + '"></div>';
+    el("panels").appendChild(panel);
+  }
+  function showTab(key) {
+    CONFIG.models.forEach(function (m) {
+      el("panel-" + m.key).hidden = (m.key !== key);
+      el("tab-" + m.key).setAttribute("aria-selected", m.key === key ? "true" : "false");
+    });
+  }
+  function buildTabs() {
+    CONFIG.models.forEach(function (m) {
+      var b = document.createElement("button");
+      b.type = "button"; b.id = "tab-" + m.key; b.setAttribute("role", "tab");
+      b.textContent = TEXT.models[m.key].tab;
+      b.addEventListener("click", function () { showTab(m.key); });
+      el("tabs").appendChild(b);
+      buildPanel(m);
+    });
+    showTab(CONFIG.models[0].key);
+  }
+
+  function randomPair() {
+    var a = Math.floor(Math.random() * N), b;
+    do { b = Math.floor(Math.random() * N); } while (b === a);
+    el("p1").value = String(a + 1); el("p2").value = String(b + 1);
+    update();
+  }
+
+  applyTexts();
+  fillSelect("p1"); fillSelect("p2");
+  buildTabs();
+  el("p1").addEventListener("change", update);
+  el("p2").addEventListener("change", update);
+  el("random").addEventListener("click", randomPair);
+  update();
+})();
+</script>
+</body>
+</html>
