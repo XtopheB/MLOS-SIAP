@@ -207,7 +207,7 @@
     rerun: "<b>Write this down</b> and rerun for another validation set.",
     fullTitle: "Points, predictions and errors",
     fullNote: "Validation points highlighted.",
-    headers: { row: "Row", x: "x", y: "y", pred: "Predicted", err: "Error", err2: "Error squared", val: "Validation" },
+    headers: { row: "Points", x: "x", y: "y", pred: "Predicted", err: "Error", err2: "Error squared", val: "Validation" },
     yes: "yes",
     no: "no",
 
@@ -394,8 +394,7 @@
            '<p>' + tpl(TEXT.predictionNote, { k: res.valRows.length }) + '</p>' +
            '<h4>' + TEXT.validationTitle + '</h4>' + valTable +
            '<h4 style="margin-top:14px">' + TEXT.mseTitle + '</h4>' +
-           '<div class="mse"><div>' + TEXT.mseValidation + '<b>' + f2(res.mseVal) + '</b></div>' +
-           '<div>' + TEXT.mseTraining + '<b>' + f2(res.mseTrain) + '</b></div></div>' +
+           '<div class="mse"><div>' + TEXT.mseValidation + '<b>' + f2(res.mseVal) + '</b></div></div>' +
            '<p>' + TEXT.rerun + '</p>';
   }
 
