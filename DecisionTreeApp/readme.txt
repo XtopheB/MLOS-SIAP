@@ -3,8 +3,8 @@ Christophe Bontemps & Patrick Jonsson - V3, November 2026
 
 PURPOSE
 Exercise on model complexity: a decision tree predicts whether a woman was
-married before age 18 from education, age, wealth quintile, region and
-residence. The learner moves a complexity slider, reads the tree, and compares
+married before age 18 from education, residence, wealth quintile, age and
+region. The learner moves a complexity slider, reads the tree, and compares
 training and validation accuracy (overfitting). Port of the R Shiny app
 (ui.R / server.R, rpart + visNetwork), with an improved data set.
 
@@ -37,7 +37,7 @@ STRUCTURE OF index.html
    A. TEXT        Every visible text (edit here to rewrite the wording).
    B. CONFIG      Slider, tree settings, drawing sizes, colours.
    C. DATA        Embedded women (encoded) and the variable definitions.
-   D. TREE ENGINE bestSplit, growTree, predict, accuracy, cpForValue.
+   D. TREE ENGINE bestSplit, growTree, predict, accuracy, cpForPosition.
    E. DRAWING     layoutTree, svgTree, svgChart (return SVG text).
    F. UPDATE      update(): shows the tree and measures of the slider position.
    G. INIT        Texts, one tree built per slider position, listeners.
@@ -47,19 +47,24 @@ All wording is in TEXT (section A). helpHtml is plain HTML in backticks.
 {total}, {nTrain}, {nVal}, {n}, {cls} are replaced by numbers/class names.
 TEXT.classes = ["Unmarried", "Married"] (index = value of the target 0/1).
 Variable names, category labels and the colour of each variable (Education,
-Age, Wealth, Region A-G, Residence) are in FEATURES (section C), next to the
-data. The region labels are generic (A to G, alphabetical order of the
+Residence, Wealth, Age, Region A-G) are in FEATURES (section C), next to the
+data. The legend follows the order of FEATURES. The region labels are generic (A to G, alphabetical order of the
 original regions).
 
 CONFIG PARAMETERS
 helpOpen              true = helper open at first load, false = folded.
 slider {min,max,step,start}   0 to 1.8, step 0.2 (10 positions). start 1.6 =
-                      first small tree; 1.8 = single node (the baseline).
-cpLow                 cp at the first slider step above 0 (0.0005).
-cpHighFactor          0.95: the second-highest value uses 0.95 x the gain of
-                      the best first split (tree of 2 leaves).
-                      Mapping: 0 -> cp = 0 (fully grown); highest value ->
-                      single node; in between geometric steps from cpLow.
+                      first tree (2 leaves); 1.8 = single node (the baseline).
+cpLevels              One complexity level per slider position (10 values,
+                      lowest slider value first): the minimum gain of a split,
+                      as a multiple of the gain of the best first split.
+                      0 = fully grown tree, Infinity = single node.
+                      Shipped: [0, 0.0025, 0.0045, 0.0079, 0.01, 0.0126,
+                      0.0398, 0.1, 0.6, Infinity], giving 313, 105, 18, 16,
+                      11, 8, 5, 3, 2 and 1 leaves. Raise a level to get a
+                      smaller tree at that position, lower it for a larger
+                      one. The number of levels must equal the number of
+                      slider positions.
 minSplit, minBucket, maxDepth   20, 7, 30 (rpart defaults).
 labelMaxLeaves        Up to 25 leaves: boxes with text. Above: dots (tooltips).
 minLabelZoom          Smallest zoom of a labelled tree at first display (0.7).
@@ -78,6 +83,12 @@ DEFINITIONS
 - Education and Wealth are treated as ORDERED (splits "<= level"); Age is
   numeric; Region and Residence are unordered categories (best partition found
   by sorting categories on their share of Married).
+- Region is a secondary variable (FEATURES, field maxCp = 0.004): it is only
+  available when cp <= 0.004 x the gain of the best first split, i.e. in the
+  two largest trees (slider 0.0 and 0.2). Without this rule, Region (7
+  categories, so favoured by chance) takes splits that Education, Residence
+  and Wealth would take in small trees. Remove maxCp to make it a normal
+  variable.
 - A leaf predicts its majority class (ties: Unmarried).
 - Baseline = accuracy of the single node on the validation sample
   (always predict the majority class of the training sample: Married).
@@ -95,15 +106,20 @@ DEFINITIONS
 
 CHANGES VERSUS THE R APP
 - Data: target "before 18" (instead of before 15), 5 predictors (Education,
-  Age, Wealth quintile, Region A-G, Residence). The cluster-level variables
+  Residence, Wealth quintile, Age, Region A-G). The cluster-level variables
   (Wealth index, Aridity, Density) were dropped because they act as cluster
-  identifiers. 5,000 women, fixed 80/20 split.
+  identifiers. 5,000 women, fixed 80/20 split. The sample is real data
+  (no value was changed). Among 60 random samples, the shipped one was chosen
+  because all of Education, Residence, Wealth and Age enter a tree of about
+  10-18 leaves. In the whole survey, Residence and Wealth add little once
+  Education and Age are known, so they enter trees later (about 20 leaves in
+  the full data).
 - The R confusion matrix used a tree fitted on ALL the data, not the displayed
   training tree. Here the matrix, accuracies and tree all come from the same
   training tree.
 - The tree is not identical to rpart's (own implementation: no cross-validation
-  inside rpart, ordered Education/Wealth, own cp scale). The slider is
-  recalibrated (0 = fully grown, highest = single node).
+  inside rpart, ordered Education/Wealth, own cp scale, Region rule above). The
+  slider is recalibrated with cpLevels (0 = fully grown, highest = single node).
 - "Change font sizes" sliders are replaced by Zoom - / + / Fit.
 - The training accuracy is no longer shown in the side panel (it remains only
   as the training line of the chart; remove the "train" entries in svgChart
@@ -127,20 +143,29 @@ shipped one), paste the output over the text inside DATA = "...":
   s$val <- 0; s$val[sample(5000, 1000)] <- 1
   cat(paste(sprintf("%02d%d%d%d%d%d%d", s$Age, s$edu, s$qui, s$reg, s$res,
                     s$Before18, s$val), collapse = ","))
-For other variables, add an entry in FEATURES (name, kind, nvals, labels,
-col filled in the decoding loop) and extend the code accordingly.
+Each variable of FEATURES reads its digits from the code with tok: [start,
+length] (Age [0,2], Education [2,1], Wealth [3,1], Region [4,1], Residence
+[5,1]). To add a variable, append digits to the code, add an entry in FEATURES
+(name, kind, nvals, labels, color, tok) and, if needed, a maxCp.
 
 TESTING CHECKLIST AFTER EDITS
 [ ] Page opens with no console errors (browser F12); the helper opens/folds.
-[ ] Page opens at slider 1.6 with a tree showing "Education" in its decision box.
-[ ] With the shipped data (validation accuracy; sensitivity / specificity / kappa):
-    slider 1.8: 1 leaf, 63.5%; 100.0% / 0.0% / 0.000 (baseline)
-    slider 1.6: 2 leaves, 72.2%; 89.8% / 41.6% / 0.344
-    slider 0.8: 8 leaves, 77.0%; 84.4% / 64.1% / 0.494
-    slider 0.4: 22 leaves, 77.7%
-    slider 0.0: 306 leaves, 72.6%; 78.3% / 62.7% / 0.410 (dots and squares)
+[ ] Page opens at slider 1.6 with a tree of 2 leaves (one Education split).
+[ ] With the shipped data (leaves; validation accuracy; sens. / spec. / kappa;
+    variables used):
+    slider 1.8:   1 leaf, 63.5%; 100.0% / 0.0% / 0.000 (baseline)
+    slider 1.6:   2 leaves, 71.0%; 96.4% / 26.8% / 0.271; Education
+    slider 1.4:   3 leaves, 75.4%; 86.9% / 55.3% / 0.443; Education, Age
+    slider 1.2:   5 leaves, 75.8%; Education, Age
+    slider 1.0:   8 leaves, 75.9%; 91.7% / 48.5% / 0.436; Education, Residence, Age
+    slider 0.8:  11 leaves, 75.9%; 91.7% / 48.5% / 0.436; all four (no Region)
+    slider 0.6:  16 leaves, 76.1%; all four; Residence used twice
+    slider 0.4:  18 leaves, 76.1%; 89.4% / 52.9% / 0.451; all four
+    slider 0.2: 105 leaves, 74.4%; Region appears (dots and squares)
+    slider 0.0: 313 leaves, 71.7%; 80.9% / 55.6% / 0.375
 [ ] Confusion matrix cells add up to 1,000.
 [ ] Every decision box shows its variable; legend counts add up to leaves - 1.
+[ ] Region appears in the legend only at slider 0.0 and 0.2.
 [ ] Chart marker moves with the slider; hover on a node shows its details.
 [ ] Zoom -, +, Fit work; works inside the Moodle iframe and on a phone.
 
