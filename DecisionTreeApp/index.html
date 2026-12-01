@@ -11,7 +11,7 @@
 <style>
   :root {
     --siap: #2874A6;        /* page blue: headings, labels, buttons */
-    --married: #F8766D;     /* class "Married" (same red as the logit widget) */
+    --married:  #F8766D;     /* class "Married" (same red as the logit widget) */
     --unmarried: #00BFC4;   /* class "Unmarried" */
   }
   * { box-sizing: border-box; }
@@ -184,7 +184,7 @@
             at the bottom.</li>
         <li>Go down to the lowest complexity: the tree becomes huge. Compare the training and the
             validation accuracy.</li>
-        <li>  <b>Choose</b> a complexity that gives a good validation accuracy and a tree you could explain.</li>
+        <li>  <b>Choose</b> a complexity that gives a tree with good validation accuracy and that you could explain.</li>
       </ol>
        
       <p><b>What is your conclusion? </b></p> Is the most complex tree performing much better than a simpler one? What happens to the training
@@ -235,7 +235,7 @@
 
   /* ---------- B. CONFIG ---------- */
   var CONFIG = {
-    helpOpen: true,                  // true = helper open at first load, false = folded
+    helpOpen: false,                  // true = helper open at first load, false = folded
 
     // Complexity slider
     slider: { min: 0, max: 1.8, step: 0.2, start: 1.6 },   // 1.6 = a first small tree; 1.8 = single node
@@ -273,9 +273,9 @@
     { name: "Education", kind: "ord", nvals: 6, color: "#2874A6",
       labels: ["None", "Some primary", "Primary", "Some secondary", "Secondary", "Higher"] },
     { name: "Age", kind: "ord", nvals: 50, color: "#8E44AD" },
-    { name: "Wealth", kind: "ord", nvals: 5, color: "#CA6F1E",
+    { name: "Wealth", kind: "ord", nvals: 5, color: "#D3AF37",
       labels: ["Poorest", "Poorer", "Middle", "Richer", "Richest"] },
-    { name: "Region", kind: "cat", nvals: 7, color: "#5B7A1A",
+    { name: "Region", kind: "cat", nvals: 2, color: "#5B7A1A",
       labels: ["A", "B", "C", "D", "E", "F", "G"] },
     { name: "Residence", kind: "cat", nvals: 2, color: "#566573", labels: ["Rural", "Urban"] }
   ];
