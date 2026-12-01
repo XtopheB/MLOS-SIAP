@@ -160,42 +160,46 @@
      Every visible text lives here. {n}, {p}, {cls} ... are replaced by values.
      helpHtml may contain HTML. */
   var TEXT = {
-    title: "Decision Tree",
-    subtitle: "Can we predict whether a woman was married before age 18?",
+    title: "Play with a Decision Tree",
+    subtitle: "How a Decision Tree helps Predicting Child Marriage?",
     author: "Christophe Bontemps & Patrick Jonsson",
-    version: "November 2026 - V3",
+    version: "November 2026 - V3.1",
 
-    helpSummary: "How to use this exercise",
+    helpSummary: "How to use this exercise (unfold and read this carefully)",
     helpHtml: `
       <p><b>Objective.</b> A decision tree splits women into groups, step by step, using their characteristics
-      (education, age, wealth, region, residence) to predict whether they were married before age 18
-      (SDG indicator 5.3.1). The <i>complexity</i> controls the size of the tree. The tree is built on a
-      <i>training sample</i> and judged on a <i>validation sample</i> it has never seen.</p>
+      (education, age, wealth, region, residence) to <b>predict</b> whether they were married before the age of 18
+      (SDG indicator 5.3.1). The <i>complexity</i> parameter controls the size of the tree and its complexity. The <b>higher</b> the parameter, the <b>simpler</b> the tree.
+      The tree is built on a <i>training sample</i> and judged on a <i>validation sample</i> it has never seen.</p>
+      <p><b>Your duty:</b>
       <ol>
-        <li>Start with the highest complexity (slider fully to the right): the tree is a single node that
-            predicts the most frequent class for everybody. Its accuracy is the <i>baseline</i> to beat.</li>
-        <li>Lower the complexity step by step and read the tree: the variable used in each decision is
-            written in the header of its box, and the branches give the condition. Which variable splits
+        <li> Start with a high value for complexity (1.6): the tree is very simple with only 2 branches and 2 leaves. </li>
+        <li> <b>Read</b> the information in the boxes and the prediction, <i>p(married)</i>,  at this node.
+        The number of observations classified there is also indicated (n).
+        The variable used to create the 2 branches is <b><span style="color:#1f5d85 ;">Education</span></b> 
+            written in the header of its box, and the branches give the condition for the split. </li>  
+        <li><b>Lower the complexity</b> step by step and read the tree:  Which variable splits
             first? Which groups are predicted as married?</li>
-        <li>Follow the validation accuracy, the confusion matrix and the other statistics, and the chart
+        <li> <b>Watch</b> the validation accuracy, the confusion matrix and the other statistics, and the chart
             at the bottom.</li>
         <li>Go down to the lowest complexity: the tree becomes huge. Compare the training and the
             validation accuracy.</li>
-        <li>Choose a complexity that gives a good validation accuracy and a tree you could explain.</li>
+        <li>  <b>Choose</b> a complexity that gives a good validation accuracy and a tree you could explain.</li>
       </ol>
-      <p><b>To think about.</b> Is the best tree much better than the baseline? What happens to the training
-      accuracy when the tree grows, and to the validation accuracy? Is education a cause of early marriage,
-      or also a consequence?</p>`,
+       
+      <p><b>What is your conclusion? </b></p> Is the most complex tree performing much better than a simpler one? What happens to the training
+      accuracy when the tree grows, and to the validation accuracy? What are the variables used to predict child marriage?</p>
+      <p><b> Finally<b>, can you explain the tree you have built? </p>`,
+      
     dataNote: "Data: sample of {total} women aged 15-49. {nTrain} women form the training sample and " +
               "{nVal} the validation sample. Married = married before age 18.",
 
     complexityTitle: "Model complexity",
     complexityLabel: "Complexity parameter value:",
-    complexityNote: "Low value = large tree (many splits). High value = small tree. " +
-                    "The highest value is a single node.",
+    complexityNote: "Low value = large tree (many splits). </br>High value = small tree.",
     qualityTitle: "Quality of the prediction",
     labelVal: "Accuracy, validation sample",
-    labelBase: "Baseline: always predict {cls}",
+    labelBase: "Accuracy of a baseline model predicting always `Married' ",
     labelLeaves: "Number of leaves",
     confTitle: "Confusion matrix (validation sample)",
     actual: "Actual",
