@@ -177,7 +177,7 @@
         <li> <b>Read</b> the information in the boxes and the prediction, <i>p(married)</i>,  at this node.
         The number of observations classified there is also indicated (n).
         The variable used to create the 2 branches is <b><span style="color:#1f5d85 ;">Education</span></b>
-            written in the header of its box, and the branches give the condition for the split. </li>
+            written at the bottom of its box, and the branches give the condition for the split. </li>
         <li><b>Lower the complexity</b> step by step and read the tree:  Which variable splits
             first? Which groups are predicted as married?</li>
         <li> <b>Watch</b> the validation accuracy, the confusion matrix and the other statistics, and the chart
@@ -207,7 +207,7 @@
     labelSens: "Sensitivity",
     labelSpec: "Specificity",
     labelKappa: "Kappa",
-    posNote: "Validation sample. Positive class = {cls}. Sensitivity = {cls} correctly predicted; " +
+    posNote: "Validation sample: Positive class = {cls}." + " Sensitivity = {cls} correctly predicted; " +
              "specificity = {neg} correctly predicted.",
     notAvailable: "n/a",
     varsLegend: "Variable used in the decision (number of splits):",
@@ -437,13 +437,13 @@
       } else {
         out.push('<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + c.w + '" height="' + c.h + '" rx="6" fill="' + f.color + '" fill-opacity="' + f.opacity + '" stroke="' + (F ? F.color : f.color) + '" stroke-width="' + (F ? 1.5 : 1) + '"/>');
         var t1 = y + 17, t2 = y + 35, t3 = y + 50;
-        if (F) {                                          // header band with the variable of the decision
-          var hh = 23, r = 6, xr = x + c.w;
-          out.push('<path d="M' + x.toFixed(1) + ' ' + (y + hh) + 'V' + (y + r) + 'Q' + x.toFixed(1) + ' ' + y + ' ' + (x + r).toFixed(1) + ' ' + y +
-                   'H' + (xr - r).toFixed(1) + 'Q' + xr.toFixed(1) + ' ' + y + ' ' + xr.toFixed(1) + ' ' + (y + r) + 'V' + (y + hh) + 'Z" fill="' + F.color + '"/>');
-          out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + (y + 16) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + C.headerText + '">' + F.name + '</text>');
-          t2 = y + 38; t3 = y + 52;
-        } else {
+      if (F) {                                          // band with the variable of the decision, at the BOTTOM
+        var hh = 23, r = 6, xr = x + c.w, yb = y + c.h;
+        out.push('<path d="M' + x.toFixed(1) + ' ' + (yb - hh) + 'H' + xr.toFixed(1) + 'V' + (yb - r) + 'Q' + xr.toFixed(1) + ' ' + yb + ' ' + (xr - r).toFixed(1) + ' ' + yb +
+                 'H' + (x + r).toFixed(1) + 'Q' + x.toFixed(1) + ' ' + yb + ' ' + x.toFixed(1) + ' ' + (yb - r) + 'Z" fill="' + F.color + '"/>');
+        out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + (yb - 7) + '" text-anchor="middle" font-size="14" font-weight="700" fill="' + C.headerText + '">' + F.name + '</text>');
+        t2 = y + 16; t3 = y + 31;                       // the two lines of numbers move to the top
+      } else {
           out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + t1 + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + C.text + '">' + TEXT.classes[nd.pred] + '</text>');
         }
         out.push('<text x="' + nd.cx.toFixed(1) + '" y="' + t2 + '" text-anchor="middle" font-size="11" fill="' + C.text + '">' + TEXT.probLabel + ' = ' + (nd.pos / nd.n).toFixed(2) + '</text>');
