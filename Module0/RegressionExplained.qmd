@@ -1,0 +1,369 @@
+---
+title: "What does it mean to fit a regression line?"
+subtitle: "From one error to the Mean Squared Error (MSE) and R²"
+author: "Christophe Bontemps (SIAP)"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    embed-resources: true
+    fig-align: center
+    fig-width: 8
+    fig-height: 6
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{=html}
+<style>
+  h1, h2, h3, .title, .subtitle { color: #2874A6; }
+</style>
+```
+
+```{r}
+#| label: setup
+library(ggplot2)
+library(dplyr)
+library(knitr)
+
+# ---- Colours ------------------------------------------------------------
+SIAP.color <- "#2874A6"   # regression line f-hat(x), vertical guides, titles
+GRIS        <- "grey20"      # data points, errors, squares
+OR <-  "#FF5C00"
+
+theme_siap <- theme_minimal() +
+  theme(plot.title    = element_text(color = "grey20", size = 16),
+        plot.subtitle = element_text(color = SIAP.color, size = 16))
+
+
+fmt <- function(v, d = 2) formatC(v, format = "f", digits = d)
+
+# ---- Plot geometry ------------------------------------------------------
+XLIM <- c(-3.5, 3.5)   # x range of the plots
+YLIM <- c(-3, 3)       # y range of the plots
+ASP  <- 0.7            # panel height / panel width (fixed, so the correction below is exact)
+
+# A square with side |e| (in Y units) must be drawn with an x-length of
+#   |e| * ASP * diff(XLIM) / diff(YLIM)   (in X units)
+# to look like a square on the screen.
+sq_k <- ASP * diff(XLIM) / diff(YLIM)
+```
+
+
+```{r}
+#| label: datageneration
+# ---- Data: same generator as the app (fixed seed for a reproducible text)
+set.seed(2512)
+n  <- 150
+df <- tibble(rowid = 1:n,
+             x = rnorm(n),
+             y = 1 + 0.7 * x + rnorm(n))
+
+# ---- Regression ---------------------------------------------------------
+model <- lm(y ~ x, data = df)
+b0 <- unname(coef(model)[1])
+b1 <- unname(coef(model)[2])
+
+df <- df |> mutate(yhat = fitted(model), e = y - yhat, e2 = e^2)
+
+# Subtitle showing the fitted line, written f-hat(x) (plotmath)
+sg     <- ifelse(b1 < 0, " - ", " + ")
+reg_eq <- bquote(hat(f) * (x) * " = " * .(fmt(b0, 1)) * .(sg) * .(fmt(abs(b1), 1)) * x)
+
+# ---- R squared ----------------------------------------------------------
+sse <- sum(df$e2)                       # sum of squared errors
+sst <- sum((df$y - mean(df$y))^2)       # total variation of Y around its mean
+r2  <- 1 - sse / sst                    # same value as summary(model)$r.squared
+
+# ---- Points used in the steps ------------------------------------------
+# Point 1: a typical point, close to the cloud, with a visible but moderate error
+pt <- df |>
+  filter(abs(x) < 1) |>
+  slice_min(abs(abs(e) - 1), n = 1, with_ties = FALSE)
+
+# 9 other points drawn at random (own seed, so the choice does not depend on the data seed)
+set.seed(1)
+others <- df |> filter(rowid != pt$rowid) |> slice_sample(n = 9)
+
+pts10 <- bind_rows(pt, others) |> mutate(k = row_number())
+pts5  <- pts10 |> filter(k <= 5)
+
+# Point used for the extrapolation (Step 9): outside the range of X.
+# Change it to test other values, e.g. a sparse zone such as x0 <- 2.8
+x0 <- 5
+```
+
+
+```{r}
+#| label: baseplot
+# ---- Plot building blocks ----------------------------------------------
+base_plot <- function(xlim = XLIM, ylim = YLIM) {
+  ggplot(df, aes(x, y)) +
+    geom_point(colour = GRIS, alpha = 0.5) +
+    coord_cartesian(xlim = xlim, ylim = ylim) +
+    labs(x = "X", y = "Y", 
+         caption = paste0("Data set randomly generated (n=",n, "points)")) +
+    theme_siap +
+    theme(aspect.ratio = ASP)
+}
+
+reg_line <- geom_smooth(method = "lm", formula = y ~ x, se = FALSE,
+                        colour = SIAP.color, linewidth = 1.2)
+
+# Name of the regression line, written under the line
+fhat_label <- function(xpos = 2.8) {
+  annotate("text", x = xpos, y = b0 + b1 * xpos - 0.45, label = "hat(f)*(x)",
+           parse = TRUE, colour = SIAP.color, size = 6)
+}
+
+# Write x and y-hat on the axes: adds one break per value, with a plotmath label.
+# Integer breaks too close to the new one are dropped to avoid overlapping labels.
+axis_marks <- function(xv, yv, xlab, ylab, xl = XLIM, yl = YLIM, size = 6) {
+  list(
+    annotate("text", x = xv,    y = yl[1], label = xlab, parse = TRUE,
+             hjust = -0.3, vjust = -0.4, size = size, colour = SIAP.color),
+    annotate("text", x = xl[1], y = yv,    label = ylab, parse = TRUE,
+             hjust = 0.3, vjust = -0.4, size = size, colour = SIAP.color)
+  )
+}
+
+# Error segment, fitted point (hollow), observed point (orange), optional squares
+err_layers <- function(d, squares = FALSE, size = 3) {
+  d <- d |> mutate(dir = ifelse(x > 0, -1, 1),      # square drawn towards the centre
+                   xs = x + dir * abs(e) * sq_k)    # x-length corrected to look square
+  layers <- list()
+  if (squares) {
+    layers <- c(layers, list(
+      geom_rect(data = d, inherit.aes = FALSE,
+                aes(xmin = pmin(x, xs), xmax = pmax(x, xs),
+                    ymin = pmin(y, yhat), ymax = pmax(y, yhat)),
+                fill = "darkred", colour = "darkred", alpha = 0.25)))
+  }
+  c(layers, list(
+    geom_segment(data = d, aes(x = x, xend = x, y = yhat, yend = y),
+                 colour = "darkred", linewidth = 1),
+    geom_point(data = d, aes(x, yhat), shape = 21, fill = SIAP.color,
+               colour = SIAP.color, size = size, stroke = 1),
+    geom_point(data = d, aes(x, y), colour = OR, size = size)
+  ))
+}
+
+err_table <- function(d) {
+  d |> transmute(`#` = k, x = round(x, 2), y = round(y, 2),
+                 `ŷ` = round(yhat, 2),
+                 `error = y - ŷ` = round(e, 2),
+                 `error squared` = round(e2, 2)) |>
+    kable()
+}
+```
+
+## Step 1 --- A sample of data
+
+We generate `r n` observations $(x_i, y_i)$ with the same recipe as in the app: $X$ is drawn from a standard normal distribution and $Y = 1 + 0.7\,X + \varepsilon$, where $\varepsilon$ is a random noise. In real life we only see the cloud of points, not the recipe.
+
+```{r}
+#| label: step1
+base_plot() +
+  labs(title = paste("Sample of", n, "observations"))
+```
+
+## Step 2 --- The regression line
+
+The regression line, noted $\hat{f}(x) = \hat\beta_0 + \hat\beta_1 x$, is the line that fits the cloud best. For any value $x$, it gives the value of $Y$ that the model *predicts*, called $\hat{y} = \hat{f}(x)$ ("y hat").
+
+```{r}
+#| label: step2
+base_plot() +
+  reg_line +
+  fhat_label() +
+  labs(title = paste("Sample of", n, "observations"),
+       subtitle = reg_eq)
+```
+
+The estimated coefficients are $\hat\beta_0 =$ `r fmt(b0)` and $\hat\beta_1 =$ `r fmt(b1)`:
+
+```{r}
+#| label: reg-table
+cf <- summary(model)$coefficients
+data.frame(Term        = c("Intercept (β0)", "Slope (β1)"),
+           Estimate    = round(cf[, 1], 3),
+           `Std. error` = round(cf[, 2], 3),
+           `t value`   = round(cf[, 3], 2),
+           `p-value`   = format.pval(cf[, 4], digits = 3, eps = 1e-4),
+           check.names = FALSE, row.names = NULL) |>
+  kable()
+```
+
+## Step 3 --- Focus on one observation
+
+Let's single out one observation, in red: its coordinates are $x =$ `r fmt(pt$x)` and $y =$ `r fmt(pt$y)`. This is the value that was **actually observed**.
+
+```{r}
+#| label: step3
+base_plot() +
+  reg_line +
+  fhat_label() +
+  geom_point(data = pt, aes(x, y), colour = OR, size = 3) +
+  labs(title = paste0("Selected point: x = ", fmt(pt$x), ",  y = ", fmt(pt$y)),
+       subtitle = reg_eq)+
+  theme(plot.title    = element_text(color = OR, size = 16),
+        plot.subtitle = element_text(color = SIAP.color, size = 16))
+  
+```
+
+## Step 4 --- Prediction and error for this point
+
+For $x =$ `r fmt(pt$x)`, the line predicts $\hat{y} = \hat{f}(x) = \hat\beta_0 + \hat\beta_1 x =$ `r fmt(pt$yhat)` (hollow point on the line). The vertical red segment between the prediction and the observation is the **error** (or residual):
+
+$$e = y - \hat{y} = \text{`r fmt(pt$y)`} - \text{`r fmt(pt$yhat)`} = \text{`r fmt(pt$e)`}$$
+
+The dashed lines read the values of $x$ and $\hat{y}$ on the axes.
+
+```{r}
+#| label: step4
+base_plot() +
+  reg_line +
+  fhat_label() +
+  # Vertical
+  geom_segment(data = pt, aes(x = x, xend = x, y = YLIM[1], yend = yhat),
+               linetype = "dashed", colour = SIAP.color) +
+   geom_segment(data = pt, aes(x = -3.5, xend = -3.5, y = y, yend = yhat),
+               arrow = arrow(ends = "both", length = unit(0.25, "cm")),
+               linetype = "solid", linewidth = 1 , colour = "darkred") +
+  
+  # Horizontal
+  geom_segment(data = pt, aes(x = XLIM[1], xend = x, y = yhat, yend = yhat),
+               linetype = "dashed", colour = SIAP.color) +
+  geom_segment(data = pt, aes(x = XLIM[1], xend = x, y = y, yend = y),
+               linetype = "dashed", colour = OR) +
+  err_layers(pt, size = 4) +
+  axis_marks(pt$x, pt$yhat, "x", "hat(y)" ) +
+  axis_marks(pt$x, pt$y, "x", "y" ) +
+  labs(title = bquote("x = " * .(fmt(pt$x)) * "     " * hat(y) * " = " * .(fmt(pt$yhat))),
+       subtitle = bquote("Error = " * y * " - " * hat(y) * " = " * .(fmt(pt$e))))+
+  theme(plot.title    = element_text(color = OR, size = 16),
+        plot.subtitle = element_text(color = "darkred", size = 16))
+  
+```
+
+## Step 5 --- Squared error
+
+Positive and negative errors would cancel out, so we **square** them. The squared error of this point is
+
+$$e^2 = (\text{`r fmt(pt$e)`})^2 = \text{`r fmt(pt$e2)`}$$
+
+It can be seen as the area of the square built on the error segment.
+
+```{r}
+#| label: step5
+base_plot() +
+  reg_line +
+  fhat_label() +
+  err_layers(pt, squares = TRUE, size = 4) +
+  axis_marks(pt$x, pt$yhat, "x", "hat(y)") +
+  labs(title = paste0("Error = ", fmt(pt$e)),
+       subtitle = paste0("Squared error = ", fmt(pt$e2)))
+```
+
+## Step 6 --- Five points
+
+We repeat the same operation for 4 other points (5 in total). Each point has its own error and its own square.
+
+```{r}
+#| label: step6-table
+err_table(pts5)
+```
+
+The **Mean Squared Error** is the average of the squared errors:
+
+$$\text{MSE} = \frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2 = \text{`r fmt(mean(pts5$e2))`} \quad (n = 5)$$
+
+```{r}
+#| label: step6
+base_plot() +
+  reg_line +
+  fhat_label() +
+  err_layers(pts5, squares = TRUE) +
+  labs(title = "5 points: errors and squared errors",
+       subtitle = paste0("MSE (5 points) = ", fmt(mean(pts5$e2))))
+```
+
+## Step 7 --- Ten points
+
+With 5 more points, the MSE changes: it depends on the points used to compute it.
+
+```{r}
+#| label: step7-table
+err_table(pts10)
+```
+
+$$\text{MSE} = \text{`r fmt(mean(pts10$e2))`} \quad (n = 10)$$
+
+```{r}
+#| label: step7
+base_plot() +
+  reg_line +
+  fhat_label() +
+  err_layers(pts10, squares = TRUE, size = 2.5) +
+  labs(title = "10 points: errors and squared errors",
+       subtitle = paste0("MSE (10 points) = ", fmt(mean(pts10$e2))))
+```
+
+## Step 8 --- All the points and the R²
+
+On all `r n` observations, the MSE is `r fmt(mean(df$e2))`. The regression line is precisely the line that makes this quantity as small as possible, which is what you tried to do by hand with the sliders of the app.
+
+To judge whether this error is small or large, we compare it with the error we would make **without using X**, by always predicting the mean $\bar{y} =$ `r fmt(mean(df$y))` (grey dashed line). The $R^2$ measures the share of the variation of $Y$ explained by the line:
+
+$$R^2 = 1 - \frac{\sum_i (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2} = 1 - \frac{\text{`r fmt(sse, 1)`}}{\text{`r fmt(sst, 1)`}} = \text{`r fmt(r2, 3)`}$$
+
+The numerator is the sum of the squared errors (the red segments), the denominator the total variation of $Y$ around its mean. So the line explains about `r round(100 * r2)`% of the variation of $Y$; the rest is noise.
+
+```{r}
+#| label: step8
+base_plot() +
+  geom_hline(yintercept = mean(df$y), linetype = "dashed", colour = "grey40") +
+  reg_line +
+  fhat_label() +
+  geom_segment(data = df, aes(x = x, xend = x, y = yhat, yend = y),
+               colour = GRIS, linewidth = 0.6) +
+  labs(title = bquote(R^2 * " = " * .(fmt(r2, 3))),
+       subtitle = paste0("MSE (", n, " points) = ", fmt(mean(df$e2))))
+```
+
+## Step 9 --- Predicting where there is no data
+
+Now take a value of $X$ **outside the range of the data**: $x_0 =$ `r fmt(x0)`, while the observed $X$ lie between `r fmt(min(df$x))` and `r fmt(max(df$x))`. The model gives a prediction without any difficulty:
+
+$$\hat{y}_0 = \hat{f}(x_0) = \hat\beta_0 + \hat\beta_1 x_0 = \text{`r fmt(b0 + b1 * x0)`}$$
+
+The solid line is the fitted range; the dashed part is the **extrapolation**.
+
+```{r}
+#| label: step9
+yhat0 <- b0 + b1 * x0
+xr <- range(df$x)
+xl9 <- c(XLIM[1], 6.5)
+yl9 <- c(YLIM[1], 6)
+
+base_plot(xlim = xl9, ylim = yl9) +
+  geom_segment(aes(x = xr[1], xend = xr[2],
+                   y = b0 + b1 * xr[1], yend = b0 + b1 * xr[2]),
+               colour = SIAP.color, linewidth = 1.2) +
+  geom_segment(aes(x = xr[2], xend = x0,
+                   y = b0 + b1 * xr[2], yend = yhat0),
+               colour = SIAP.color, linewidth = 1.2, linetype = "dashed") +
+  fhat_label() +
+  geom_segment(aes(x = x0, xend = x0, y = yl9[1], yend = yhat0),
+               linetype = "dashed", colour = SIAP.color) +
+  geom_point(aes(x = x0, y = yhat0), shape = 21, fill = "white",
+             colour = SIAP.color, size = 4, stroke = 1) +
+  axis_marks(x0, yhat0, "x[0]", "hat(y)[0]", xl = xl9, yl = yl9) +
+  
+  labs(title = bquote(x[0] * " = " * .(fmt(x0)) * "     " * hat(y)[0] * " = " * .(fmt(yhat0))),
+       subtitle = bquote("Observed " * y[0] * " : none!"))
+```
+
+**There is nothing to compare this prediction with.** No observation exists at $x_0$, so there is no actual $y$, no error, no squared error, no MSE and no $R^2$. The prediction rests entirely on one assumption: that the straight line keeps holding where we have never looked. The same caution applies, to a lesser degree, in a sparse zone of the data, where very few points support the line (change `x0` to try it).
