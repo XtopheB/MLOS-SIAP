@@ -1,6 +1,6 @@
 ---
-title: "What does it mean to fit a regression line?"
-subtitle: "From one error to the Mean Squared Error (MSE) and R²"
+title: "Fitting a regression line?"
+subtitle: "From Statistical learning to Machine Learning"
 author: "Christophe Bontemps (SIAP)"
 format:
   html:
@@ -31,7 +31,7 @@ library(knitr)
 # ---- Colours ------------------------------------------------------------
 SIAP.color <- "#2874A6"   # regression line f-hat(x), vertical guides, titles
 GRIS        <- "grey20"      # data points, errors, squares
-OR <-  "#FF5C00"
+OR          <- "#FF5C00"
 
 theme_siap <- theme_minimal() +
   theme(plot.title    = element_text(color = "grey20", size = 16),
@@ -42,7 +42,7 @@ fmt <- function(v, d = 2) formatC(v, format = "f", digits = d)
 
 # ---- Plot geometry ------------------------------------------------------
 XLIM <- c(-3.5, 3.5)   # x range of the plots
-YLIM <- c(-3, 3)       # y range of the plots
+YLIM <- c(-3.5, 3.5)       # y range of the plots
 ASP  <- 0.7            # panel height / panel width (fixed, so the correction below is exact)
 
 # A square with side |e| (in Y units) must be drawn with an x-length of
@@ -114,7 +114,7 @@ reg_line <- geom_smooth(method = "lm", formula = y ~ x, se = FALSE,
 
 # Name of the regression line, written under the line
 fhat_label <- function(xpos = 2.8) {
-  annotate("text", x = xpos, y = b0 + b1 * xpos - 0.45, label = "hat(f)*(x)",
+  annotate("text", x = xpos, y = b0 + b1 * xpos - 0.60, label = "hat(f)*(x)",
            parse = TRUE, colour = SIAP.color, size = 6)
 }
 
@@ -125,7 +125,7 @@ axis_marks <- function(xv, yv, xlab, ylab, xl = XLIM, yl = YLIM, size = 6) {
     annotate("text", x = xv,    y = yl[1], label = xlab, parse = TRUE,
              hjust = -0.3, vjust = -0.4, size = size, colour = SIAP.color),
     annotate("text", x = xl[1], y = yv,    label = ylab, parse = TRUE,
-             hjust = 0.3, vjust = -0.4, size = size, colour = SIAP.color)
+             hjust = -0.3, vjust = -0.4, size = size, colour = SIAP.color)
   )
 }
 
@@ -159,7 +159,7 @@ err_table <- function(d) {
 }
 ```
 
-## Step 1 --- A sample of data
+## Step 1 --- A data sample 
 
 We generate `r n` observations $(x_i, y_i)$ with the same recipe as in the app: $X$ is drawn from a standard normal distribution and $Y = 1 + 0.7\,X + \varepsilon$, where $\varepsilon$ is a random noise. In real life we only see the cloud of points, not the recipe.
 
@@ -222,6 +222,36 @@ $$e = y - \hat{y} = \text{`r fmt(pt$y)`} - \text{`r fmt(pt$yhat)`} = \text{`r fm
 The dashed lines read the values of $x$ and $\hat{y}$ on the axes.
 
 ```{r}
+#| label: step3.5
+base_plot() +
+  reg_line +
+  fhat_label() +
+  # Vertical
+  geom_segment(data = pt, aes(x = x, xend = x, y = YLIM[1], yend = yhat),
+               linetype = "dashed", colour = SIAP.color) +
+   # geom_segment(data = pt, aes(x = -3.5, xend = -3.5, y = y, yend = yhat),
+   #             arrow = arrow(ends = "both", length = unit(0.25, "cm")),
+   #             linetype = "solid", linewidth = 1 , colour = "darkred") +
+  
+  # Horizontal
+  geom_segment(data = pt, aes(x = XLIM[1], xend = x, y = yhat, yend = yhat),
+               linetype = "dashed", colour = SIAP.color) +
+  geom_point(data = pt, aes(x, yhat), colour = SIAP.color, size = 4) +  
+  geom_point(data = pt, aes(x, y), colour = OR, size = 3) +
+  # geom_segment(data = pt, aes(x = XLIM[1], xend = x, y = y, yend = y),
+  #              linetype = "dashed", colour = OR) +
+  # err_layers(pt, size = 4) +
+  axis_marks(pt$x, pt$yhat, "x", "hat(y)" ) +
+  # axis_marks(pt$x, pt$y, "x", "y" ) +
+  labs(title = paste0("Selected point: x = ", fmt(pt$x), ",  y = ", fmt(pt$y)),
+       subtitle = "")+
+  theme(plot.title    = element_text(color = OR, size = 16),
+        plot.subtitle = element_text(color = "darkred", size = 16))
+  
+```
+
+
+```{r}
 #| label: step4
 base_plot() +
   reg_line +
@@ -247,6 +277,7 @@ base_plot() +
         plot.subtitle = element_text(color = "darkred", size = 16))
   
 ```
+
 
 ## Step 5 --- Squared error
 
@@ -290,7 +321,9 @@ base_plot() +
   fhat_label() +
   err_layers(pts5, squares = TRUE) +
   labs(title = "5 points: errors and squared errors",
-       subtitle = paste0("MSE (5 points) = ", fmt(mean(pts5$e2))))
+       subtitle = paste0("MSE (5 points) = ", fmt(mean(pts5$e2))))+
+  theme(plot.title    = element_text(color =  SIAP.color , size = 16),
+        plot.subtitle = element_text(color = "darkred" , size = 16))
 ```
 
 ## Step 7 --- Ten points
@@ -327,13 +360,14 @@ The numerator is the sum of the squared errors (the red segments), the denominat
 ```{r}
 #| label: step8
 base_plot() +
-  geom_hline(yintercept = mean(df$y), linetype = "dashed", colour = "grey40") +
   reg_line +
   fhat_label() +
   geom_segment(data = df, aes(x = x, xend = x, y = yhat, yend = y),
-               colour = GRIS, linewidth = 0.6) +
+               colour = adjustcolor("darkred", alpha.f = 0.5), linewidth = 0.6) +
   labs(title = bquote(R^2 * " = " * .(fmt(r2, 3))),
-       subtitle = paste0("MSE (", n, " points) = ", fmt(mean(df$e2))))
+       subtitle = paste0("MSE (", n, " points) = ", fmt(mean(df$e2))))+
+  theme(plot.title    = element_text(color = "darkred", size = 16),
+        plot.subtitle = element_text(color = adjustcolor("darkred", alpha.f = 0.5), size = 16))
 ```
 
 ## Step 9 --- Predicting where there is no data
@@ -349,7 +383,7 @@ The solid line is the fitted range; the dashed part is the **extrapolation**.
 yhat0 <- b0 + b1 * x0
 xr <- range(df$x)
 xl9 <- c(XLIM[1], 6.5)
-yl9 <- c(YLIM[1], 6)
+yl9 <- c(YLIM[1], 6.5)
 
 base_plot(xlim = xl9, ylim = yl9) +
   geom_segment(aes(x = xr[1], xend = xr[2],
@@ -360,13 +394,18 @@ base_plot(xlim = xl9, ylim = yl9) +
                colour = SIAP.color, linewidth = 1.2, linetype = "dashed") +
   fhat_label() +
   geom_segment(aes(x = x0, xend = x0, y = yl9[1], yend = yhat0),
-               linetype = "dashed", colour = SIAP.color) +
-  geom_point(aes(x = x0, y = yhat0), shape = 21, fill = "white",
-             colour = SIAP.color, size = 4, stroke = 1) +
+               linetype = "dashed", colour = "darkred") +
+  geom_segment(aes(x = xl9[1], xend = x0, y = yhat0, yend = yhat0),
+               linetype = "dashed", colour = "darkred") +
+  geom_point(aes(x = x0, y = yhat0), shape = 1, color = "darkred",
+              size = 3, stroke = 1) +
+  
   axis_marks(x0, yhat0, "x[0]", "hat(y)[0]", xl = xl9, yl = yl9) +
   
   labs(title = bquote(x[0] * " = " * .(fmt(x0)) * "     " * hat(y)[0] * " = " * .(fmt(yhat0))),
-       subtitle = bquote("Observed " * y[0] * " : none!"))
+       subtitle = bquote("No observed " * y[0] * " "))+
+  theme(plot.title    = element_text(color =  SIAP.color , size = 16),
+        plot.subtitle = element_text(color = "darkred" , size = 16))
 ```
 
 **There is nothing to compare this prediction with.** No observation exists at $x_0$, so there is no actual $y$, no error, no squared error, no MSE and no $R^2$. The prediction rests entirely on one assumption: that the straight line keeps holding where we have never looked. The same caution applies, to a lesser degree, in a sparse zone of the data, where very few points support the line (change `x0` to try it).
