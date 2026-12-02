@@ -7,7 +7,7 @@ output:
   html_document:
     df_print: paged
     toc: yes
-    keep_md: yes
+    keep_md: no
     code_folding: show
     fig_width: 6.5
     fig_height: 4
@@ -125,7 +125,8 @@ We will begin by a look at consumption data and focus on relations between **tot
 https://www.economics.utoronto.ca/yatchew/ ].
 
 ```{r cache=TRUE}
-SouthAfrica <- read.csv2(here("../data/SouthAfrica.csv"))
+# SouthAfrica <- read.csv2(here("../data/SouthAfrica.csv"))
+SouthAfrica <-read.csv2("https://www.unsiap.or.jp/on_line/ML/MLData/ML_SouthAfrica.csv")
 # ltexp is expenditure in log
 # The variables "zij" are dummies for families with "i" adults and "j" kids.
 ```
