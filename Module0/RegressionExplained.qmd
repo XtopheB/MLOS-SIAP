@@ -131,7 +131,7 @@ axis_marks <- function(xv, yv, xlab, ylab, xl = XLIM, yl = YLIM, size = 6) {
 
 # Error segment, fitted point (hollow), observed point (orange), optional squares
 err_layers <- function(d, squares = FALSE, size = 3) {
-  d <- d |> mutate(dir = ifelse(x > 0, -1, 1),      # square drawn towards the centre
+  d <- d |> mutate(dir = ifelse(x > 0, 1, -1),      # square drawn opposite the centre
                    xs = x + dir * abs(e) * sq_k)    # x-length corrected to look square
   layers <- list()
   if (squares) {
@@ -264,7 +264,10 @@ base_plot() +
   err_layers(pt, squares = TRUE, size = 4) +
   axis_marks(pt$x, pt$yhat, "x", "hat(y)") +
   labs(title = paste0("Error = ", fmt(pt$e)),
-       subtitle = paste0("Squared error = ", fmt(pt$e2)))
+       subtitle = paste0("Squared error = ", fmt(pt$e2)))+
+  theme(plot.title    = element_text(color = "darkred", size = 16),
+        plot.subtitle = element_text(color = adjustcolor("darkred", alpha.f = 0.5), size = 16))
+  
 ```
 
 ## Step 6 --- Five points
