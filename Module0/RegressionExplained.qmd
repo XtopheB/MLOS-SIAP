@@ -70,6 +70,7 @@ df <- df |> mutate(yhat = fitted(model), e = y - yhat, e2 = e^2)
 
 # Subtitle showing the fitted line, written f-hat(x) (plotmath)
 sg     <- ifelse(b1 < 0, " - ", " + ")
+point_eq <- bquote((X[i] *","* Y[i])[i == 1]^N)
 reg_eq <- bquote(hat(f) * (x) * " = " * .(fmt(b0, 1)) * .(sg) * .(fmt(abs(b1), 1)) * x)
 
 # ---- R squared ----------------------------------------------------------
@@ -166,7 +167,8 @@ We generate `r n` observations $(x_i, y_i)$ with the same recipe as in the app: 
 ```{r}
 #| label: step1
 base_plot() +
-  labs(title = paste("Sample of", n, "observations"))
+  labs(title = paste("Sample of N= ", n, "observations"),
+       subtitle = point_eq)
 ```
 
 ## Step 2 --- The regression line
@@ -372,11 +374,43 @@ base_plot() +
 
 ## Step 9 --- Predicting where there is no data
 
-Now take a value of $X$ **outside the range of the data**: $x_0 =$ `r fmt(x0)`, while the observed $X$ lie between `r fmt(min(df$x))` and `r fmt(max(df$x))`. The model gives a prediction without any difficulty:
+Now take a value of $X$ **outside the range of the data**: $x_N =$ `r fmt(x0)`, while the observed $X$ lie between `r fmt(min(df$x))` and `r fmt(max(df$x))`. The model gives a prediction without any difficulty:
 
-$$\hat{y}_0 = \hat{f}(x_0) = \hat\beta_0 + \hat\beta_1 x_0 = \text{`r fmt(b0 + b1 * x0)`}$$
+$$\hat{y}_N = \hat{f}(x_N) = \hat\beta_0 + \hat\beta_1 x_N = \text{`r fmt(b0 + b1 * x0)`}$$
 
 The solid line is the fitted range; the dashed part is the **extrapolation**.
+
+```{r}
+#| label: step9-0
+yhat0 <- b0 + b1 * x0
+xr <- range(df$x)
+xl9 <- c(XLIM[1], 6.5)
+yl9 <- c(YLIM[1], 6.5)
+
+base_plot(xlim = xl9, ylim = yl9) +
+  geom_segment(aes(x = xr[1], xend = xr[2],
+                   y = b0 + b1 * xr[1], yend = b0 + b1 * xr[2]),
+               colour = SIAP.color, linewidth = 1.2) +
+  geom_segment(aes(x = xr[2], xend = x0,
+                   y = b0 + b1 * xr[2], yend = yhat0),
+               colour = SIAP.color, linewidth = 1.2, linetype = "dashed") +
+  fhat_label() +
+  geom_segment(aes(x = x0, xend = x0, y = yl9[1], yend = yhat0-2),
+               linetype = "dashed", colour = "darkred") +
+  # geom_segment(aes(x = xl9[1], xend = x0, y = yhat0, yend = yhat0),
+  #              linetype = "dashed", colour = "darkred") +
+  # geom_point(aes(x = x0, y = yhat0), shape = 1, color = "darkred",
+  #             size = 3, stroke = 1) +
+  
+   annotate("text", x = x0+0.5,  y = -3.5, size=6,
+    label = "x[N]",  parse = TRUE, colour = "darkred")+
+  
+  labs(title = bquote(x[N] * " = " * .(fmt(x0)) * "     " * hat(y)[N] * " = " * .(fmt(yhat0))),
+       subtitle = bquote("No observed " * y[N] * " "))+
+  theme(plot.title    = element_text(color =  SIAP.color , size = 16),
+        plot.subtitle = element_text(color = "darkred" , size = 16))
+```
+
 
 ```{r}
 #| label: step9
@@ -397,15 +431,23 @@ base_plot(xlim = xl9, ylim = yl9) +
                linetype = "dashed", colour = "darkred") +
   geom_segment(aes(x = xl9[1], xend = x0, y = yhat0, yend = yhat0),
                linetype = "dashed", colour = "darkred") +
+  # Point on the curve
   geom_point(aes(x = x0, y = yhat0), shape = 1, color = "darkred",
               size = 3, stroke = 1) +
+  # Points  x_0 and hat Y_0
+   annotate("text", x = x0 + 0.5,  y = -3.5, size=5,
+    label = "x[N]",  parse = TRUE, colour = "darkred") +
   
-  axis_marks(x0, yhat0, "x[0]", "hat(y)[0]", xl = xl9, yl = yl9) +
-  
-  labs(title = bquote(x[0] * " = " * .(fmt(x0)) * "     " * hat(y)[0] * " = " * .(fmt(yhat0))),
-       subtitle = bquote("No observed " * y[0] * " "))+
+   annotate("text", x = -3.5,  y = yl9-0.5, size=5,
+    label = "hat(y)[N]",  parse = TRUE, colour = "darkred") +
+    
+  labs(title = bquote(x[N] * " = " * .(fmt(x0)) * "     " * hat(y)[N] * " = " * .(fmt(yhat0))),
+       subtitle = bquote("No observed " * y[N] * " "))+
   theme(plot.title    = element_text(color =  SIAP.color , size = 16),
         plot.subtitle = element_text(color = "darkred" , size = 16))
 ```
 
-**There is nothing to compare this prediction with.** No observation exists at $x_0$, so there is no actual $y$, no error, no squared error, no MSE and no $R^2$. The prediction rests entirely on one assumption: that the straight line keeps holding where we have never looked. The same caution applies, to a lesser degree, in a sparse zone of the data, where very few points support the line (change `x0` to try it).
+
+**There is nothing to compare this prediction with!!** 
+
+No observation exists at $x_0$, so there is no actual $y$, no error, no squared error, no MSE and no $R^2$. The prediction rests entirely on one assumption: that the straight line keeps holding where we have never looked. The same caution applies, to a lesser degree, in a sparse zone of the data, where very few points support the line (change `x0` to try it).
