@@ -134,6 +134,7 @@ The data set can be used directly from the SIAP's server. If you need, you can  
 ```{r}
 # Reading DHS data
 df <- read.csv("../data/clean_data.csv")
+# df <- read.csv("https://www.unsiap.or.jp/on_line/ML/M6-clean_data.csv")
 ```
 
 
