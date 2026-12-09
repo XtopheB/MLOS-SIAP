@@ -8,7 +8,7 @@ output:
   html_document:
     df_print: paged
     toc: yes
-    keep_md: yes
+    keep_md: no
     code_folding: hide
     fig_width: 6.5
     fig_height: 4
@@ -133,7 +133,7 @@ The data set can be used directly from the SIAP's server. If you need, you can  
 
 ```{r}
 # Reading DHS data
-df <- read.csv(here("../data/clean_data.csv"))
+df <- read.csv("../data/clean_data.csv")
 ```
 
 
