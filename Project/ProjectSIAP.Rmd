@@ -5,17 +5,18 @@ date: "`r format(Sys.time(), '%d %B, %Y')`"
 author: 
   - Christophe Bontemps & Patrick Jonsson - SIAP
 output:
-  html_document:
-    df_print: paged
-    toc: yes
-    keep_md: yes
-    code_folding: show
-    fig_width: 6.5
-    fig_height: 4
   pdf_document:
     df_print: kable
     toc: yes
-    keep_tex: no
+    keep_tex: yes
+    fig_width: 6.5
+    fig_height: 4
+    extra_dependencies: ["tabularray", "float", "graphicx", "codehigh", "ulem"]
+  html_document:
+    df_print: paged
+    toc: yes
+    keep_md: no
+    code_folding: show
     fig_width: 6.5
     fig_height: 4
 ---
@@ -52,7 +53,8 @@ library(RColorBrewer)
 library(purrr)
 library(rattle)
 library(ggcorrplot)
-library(grid)
+# library(grid)
+library(patchwork)
 
 # Model fitting packages
 library(rpart)
@@ -438,8 +440,12 @@ p.rf <- ggplot(rf) +
           theme_minimal()
 
 
-grid.newpage()
-grid.draw(cbind(ggplotGrob(p.lasso), ggplotGrob(p.rf), size = "last"))
+## Grid plot
+p.lasso + p.rf + plot_layout(nrow = 1)
+
+# class(p.lasso); class(p.rf); class(p.rf.opt)
+# grid.newpage()
+# grid.draw(cbind(ggplotGrob(p.lasso), ggplotGrob(p.rf), size = "last"))
 
 ```
 
@@ -512,11 +518,13 @@ p.rf.opt <- ggplot(rf.opt) +
           theme_minimal()
 
 
-grid.newpage()
-grid.draw(cbind(ggplotGrob(p.lasso),
-                ggplotGrob(p.rf) ,
-                ggplotGrob(p.rf.opt) ,
-                size = "last"))
+p.lasso + p.rf + p.rf.opt + plot_layout(nrow = 1)
+
+# grid.newpage()
+# grid.draw(cbind(ggplotGrob(p.lasso),
+#                 ggplotGrob(p.rf) ,
+#                 ggplotGrob(p.rf.opt) ,
+#                 size = "last"))
 ```
 
 

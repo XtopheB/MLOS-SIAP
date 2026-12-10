@@ -1,0 +1,905 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{248,248,248}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.94,0.16,0.16}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\BuiltInTok}[1]{#1}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.64,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\ImportTok}[1]{#1}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.00,0.00}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{tabularray}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{codehigh}
+\usepackage{ulem}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{wrapfig}
+\usepackage{colortbl}
+\usepackage{pdflscape}
+\usepackage{tabu}
+\usepackage{threeparttable}
+\usepackage{threeparttablex}
+\usepackage[normalem]{ulem}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Machine Learning Course Project},
+  pdfauthor={Christophe Bontemps \& Patrick Jonsson - SIAP},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Machine Learning Course Project}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Lecturer's Project}
+\author{Christophe Bontemps \& Patrick Jonsson - SIAP}
+\date{10 December, 2026}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+\large
+
+\section{The Project}\label{the-project}
+
+This project is an exercise for learning how to implement the Machine
+Learning methods we have seen on the course on a realistic data set. We
+follow the classical workflow that we already have proposed in our
+previous documents.
+
+Our goal is to fit a \emph{Random Forest} model with a large amount of
+observations and several variables. This can be quite computationally
+costly if we use all the variables available in the data set. Using all
+the variables may all lead to very complex models prone to over-fitting.
+To reduce the number of variables and the complexity of the model, we
+use a \emph{penalization method}, and fit a \emph{LASSO} model. As this
+method requires the selection of an \emph{hyperparameter} (\(\lambda\)),
+we will use a grid search to select the value providing the lowest RMSE
+on Cross-Validated samples.
+
+We will examine the results and select the variables to include in the
+\emph{Random Forest} model that we will first estimate with a limited
+number of trees. Then, if we feel confident that this approach is
+generating promising results, we will increase the number of trees to
+100.
+
+We followed the general workflow provided in the template:
+
+\begin{itemize}
+\tightlist
+\item
+  Explore the data set
+\item
+  Prepare the analysis using the right variable transformations
+\item
+  Select the variables using LASSO
+\item
+  Interpret the results and use them to reduce the complexity of the
+  analysis
+\item
+  Fit a Random Forest model
+\item
+  Conclude the analysis
+\end{itemize}
+
+The data set can be used directly from the SIAP's server. If you need,
+you can also download it an use it locally.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Reading the data}
+\CommentTok{\#df \textless{}{-} read.csv(path = "../data/clean\_data.csv")}
+\NormalTok{df }\OtherTok{\textless{}{-}} \FunctionTok{read.csv}\NormalTok{(}\StringTok{"https://www.unsiap.or.jp/on\_line/ML/M6{-}clean\_data.csv"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\section{Data exploration}\label{data-exploration}
+
+The data set is a record of renting prices for different types of
+housing options. It contains \textbf{48751} observations and \textbf{14}
+variables.
+
+\subsection{Summary statistics}\label{summary-statistics}
+
+Since some variables are categorical, and other are numerical, we
+visualize their properties and statistical summaries separately. All
+variables are self-explanatory and their meaning can be understood quite
+easily.
+
+\paragraph{Numerical variables}\label{numerical-variables}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{datasummary\_skim}\NormalTok{(df, }\AttributeTok{type =} \StringTok{"numeric"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{table}
+\centering
+\begin{tblr}[         %% tabularray outer open
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+column{1,2,3,4,5,6,7,8,9}={}{halign=l,},
+}                     %% tabularray inner close
+\toprule
+& Unique & Missing Pct. & Mean & SD & Min & Median & Max & Histogram \\ \midrule %% TinyTableHeader
+price                    & 649   & 0 & \num{163.7} & \num{421.8} & \num{0.0}   & \num{105.0} & \num{10000.0} & \includegraphics[height=1em]{tinytable_assets/id38qmogh6wdhni3eat9fj.png} \\
+latitude                 & 18964 & 0 & \num{40.7}  & \num{0.1}   & \num{40.5}  & \num{40.7}  & \num{40.9}    & \includegraphics[height=1em]{tinytable_assets/idui2wwdsse1uyhe3v75k5.png} \\
+longitude                & 14790 & 0 & \num{-74.0} & \num{0.0}   & \num{-74.2} & \num{-74.0} & \num{-73.7}   & \includegraphics[height=1em]{tinytable_assets/id5z5dnv2n6h66wofs7amx.png} \\
+accommodates             & 19    & 0 & \num{2.9}   & \num{1.9}   & \num{1.0}   & \num{2.0}   & \num{22.0}    & \includegraphics[height=1em]{tinytable_assets/id0xzyzqkjdrv3ncup439e.png} \\
+bedrooms                 & 12    & 0 & \num{1.2}   & \num{0.8}   & \num{0.0}   & \num{1.0}   & \num{21.0}    & \includegraphics[height=1em]{tinytable_assets/idxpsypd26bt29ylvkyy2o.png} \\
+beds                     & 17    & 0 & \num{1.5}   & \num{1.1}   & \num{0.0}   & \num{1.0}   & \num{16.0}    & \includegraphics[height=1em]{tinytable_assets/idmc5umi54u4als3nn0zpy.png} \\
+cleaning\_fee           & 214   & 0 & \num{56.2}  & \num{66.3}  & \num{0.0}   & \num{40.0}  & \num{1200.0}  & \includegraphics[height=1em]{tinytable_assets/idu39lknpu54r6lbkrkmhm.png} \\
+minimum\_nights         & 110   & 0 & \num{7.9}   & \num{21.6}  & \num{1.0}   & \num{3.0}   & \num{1250.0}  & \includegraphics[height=1em]{tinytable_assets/idgby73579oljsqpzwq4il.png} \\
+availability\_365       & 366   & 0 & \num{120.7} & \num{140.4} & \num{0.0}   & \num{63.0}  & \num{365.0}   & \includegraphics[height=1em]{tinytable_assets/ido4y3s911taq281yxy1i1.png} \\
+review\_scores\_rating & 62    & 0 & \num{94.2}  & \num{8.0}   & \num{20.0}  & \num{96.0}  & \num{100.0}   & \includegraphics[height=1em]{tinytable_assets/idpo0cx4cl2mvfd0c1rpzv.png} \\
+\bottomrule
+\end{tblr}
+\end{table}
+
+\paragraph{Categorical variables}\label{categorical-variables}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{datasummary\_skim}\NormalTok{(df, }\AttributeTok{type =} \StringTok{"categorical"}\NormalTok{ )}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{table}
+\centering
+\begin{tblr}[         %% tabularray outer open
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]},
+column{1,2}={}{halign=l,},
+column{3,4}={}{halign=r,},
+}                     %% tabularray inner close
+\toprule
+&    & N & \% \\ \midrule %% TinyTableHeader
+host\_is\_superhost & False       & 39055 & \num{80.1} \\
+& True        & 9696  & \num{19.9} \\
+neighborhood          & A-Zone      & 19604 & \num{40.2} \\
+& B-Zone      & 1149  & \num{2.4}  \\
+& M-Zone      & 21778 & \num{44.7} \\
+& Q-Zone      & 5859  & \num{12.0} \\
+& S-Zone      & 361   & \num{0.7}  \\
+property\_type       & Appartment  & 41746 & \num{85.6} \\
+& House       & 5702  & \num{11.7} \\
+& PrivateRoom & 1303  & \num{2.7}  \\
+cancellation\_policy & flexible    & 15540 & \num{31.9} \\
+& moderate    & 11323 & \num{23.2} \\
+& strict      & 21888 & \num{44.9} \\
+\bottomrule
+\end{tblr}
+\end{table}
+
+The dispersion of the price is quite skewed, with some very high prices.
+We may want to explore a bit and see whether the renting prices are
+related to some features of the good. We may produce several graphics
+but report only this one showing some outliers in the A, M and Q-Zones.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(df) }\SpecialCharTok{+}
+ \FunctionTok{aes}\NormalTok{(}\AttributeTok{x =}\NormalTok{ accommodates, }\AttributeTok{y =}\NormalTok{ price) }\SpecialCharTok{+}
+ \FunctionTok{geom\_point}\NormalTok{(}\AttributeTok{shape =} \StringTok{"circle"}\NormalTok{, }\AttributeTok{size =} \FloatTok{1.5}\NormalTok{, }\AttributeTok{colour =}\NormalTok{ SIAP.color) }\SpecialCharTok{+}
+ \FunctionTok{theme\_minimal}\NormalTok{() }\SpecialCharTok{+}
+ \FunctionTok{facet\_wrap}\NormalTok{(}\FunctionTok{vars}\NormalTok{(neighborhood))}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/unnamed-chunk-5-1.pdf}}
+
+\subsection{Correlations}\label{correlations}
+
+Another good practice is to see whether some variables are correlated.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{numeric }\OtherTok{\textless{}{-}} \FunctionTok{select\_if}\NormalTok{(df, is.numeric)}
+\CommentTok{\# We compute the correlation matrix of the covariates}
+\NormalTok{corr\_coef}\OtherTok{\textless{}{-}}\FunctionTok{cor}\NormalTok{(numeric ,}\AttributeTok{use =} \StringTok{"p"}\NormalTok{)}
+\CommentTok{\#And then plot it with nice options }
+\FunctionTok{ggcorrplot}\NormalTok{(corr\_coef, }
+           \AttributeTok{type =} \StringTok{"lower"}\NormalTok{,         }\CommentTok{\# lower triangle of the matrix only}
+           \AttributeTok{hc.order =} \ConstantTok{TRUE}\NormalTok{,        }\CommentTok{\# variable sorted from highest to lowest}
+           \AttributeTok{outline.col =} \StringTok{"white"}\NormalTok{,  }\CommentTok{\#Color options}
+           \AttributeTok{lab =} \ConstantTok{TRUE}\NormalTok{) }\SpecialCharTok{+} \FunctionTok{ggtitle}\NormalTok{(}\StringTok{"Correlation between numerical variables"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/unnamed-chunk-6-1.pdf}}
+
+We see no strong correlations of any variable with the target variable
+\emph{price}, based on the correlation plot. However, it seems like
+\emph{cleaning fee}, \emph{bedrooms}, and \emph{accommodates} have the
+strongest correlation, but it is only in the range of 0.11-0.14. The
+variables \emph{accommodates}, \emph{beds}, and \emph{bedrooms} are
+strongly correlated which is not too surprising.
+
+A more complete exploration of the data requires some advanced graphics
+such as \emph{Parallel Coordinate Plot} below where we can represent
+each observation (line) over 6 variables (vertical axes, standardized)
+and grouped by neighborhoods (colors).\footnote{ This plot is used when
+  one want to visualize data sets with a large number of variables. It
+  uses transparent lines to highlight patterns shared by a particular
+  group of observations. See also
+  \url{https://www.data-to-viz.com/graph/parallel.html}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{library}\NormalTok{(GGally)}
+\FunctionTok{library}\NormalTok{(dplyr)}
+\FunctionTok{library}\NormalTok{(viridis)}
+\CommentTok{\# Parallel Coordinates Plot}
+\NormalTok{df }\SpecialCharTok{\%\textgreater{}\%} 
+\NormalTok{  dplyr}\SpecialCharTok{::}\FunctionTok{select}\NormalTok{( price, property\_type, }
+\NormalTok{                 beds,   bedrooms, accommodates, review\_scores\_rating,}
+\NormalTok{                 neighborhood) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{mutate}\NormalTok{(}\AttributeTok{neighborhood =} \FunctionTok{as.factor}\NormalTok{(neighborhood)) }\SpecialCharTok{\%\textgreater{}\%}
+   \FunctionTok{mutate}\NormalTok{(}\FunctionTok{across}\NormalTok{(}\FunctionTok{where}\NormalTok{(is.integer), as.numeric)) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{filter}\NormalTok{(beds}\SpecialCharTok{\textgreater{}}\DecValTok{0} \SpecialCharTok{\&}\NormalTok{ bedrooms }\SpecialCharTok{\textgreater{}}\DecValTok{0}\NormalTok{ ) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{ggparcoord}\NormalTok{(}
+    \AttributeTok{columns =} \DecValTok{1}\SpecialCharTok{:}\DecValTok{6}\NormalTok{ , }
+    \AttributeTok{groupColumn =} \DecValTok{7}\NormalTok{,}
+    \AttributeTok{scale =} \StringTok{"uniminmax"}\NormalTok{,}
+    \AttributeTok{showPoints =} \ConstantTok{FALSE}\NormalTok{,}
+    \AttributeTok{title =} \StringTok{"Parallel Coordinate Plot of variables"}\NormalTok{,}
+    \AttributeTok{alphaLines =} \FloatTok{0.2}
+\NormalTok{    ) }\SpecialCharTok{+} 
+  \FunctionTok{theme\_minimal}\NormalTok{()}\SpecialCharTok{+}
+  \FunctionTok{theme}\NormalTok{(}
+    \AttributeTok{legend.position=} \StringTok{"bottom"}\NormalTok{,}
+    \AttributeTok{plot.title =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{size=}\DecValTok{10}\NormalTok{), }
+    \AttributeTok{axis.text.y=}\FunctionTok{element\_blank}\NormalTok{(),}
+    \AttributeTok{axis.ticks.y=}\FunctionTok{element\_blank}\NormalTok{()  ) }\SpecialCharTok{+}
+  \FunctionTok{xlab}\NormalTok{(}\StringTok{""}\NormalTok{)}\SpecialCharTok{+}
+  \FunctionTok{ylab}\NormalTok{(}\StringTok{"Standardized scale"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/unnamed-chunk-7-1.pdf}}
+
+It seems that, overall, the relations between variables makes some sense
+as high prices correspond generally to more \emph{beds} and
+\emph{bedrooms}. They seem to be quite ordered by \emph{property type}.
+We do not see obvious patterns with the neighborhood (colors) as two
+zones (A and M-Zones) represent 85\% of the observations.
+
+\section{Preparing the analysis}\label{preparing-the-analysis}
+
+With \textbf{14} variables and considering the correlation between the
+numerical variables, it may be interesting to try to reduce the number
+of regressors using a \textbf{penalization method} such as the LASSO.
+
+Since the data set is quite large we only use half the observations
+(\emph{p = 0.5} in \emph{createDataPartition()} controls this) for
+\emph{training} the models, this will reduce the time you need to train.
+This can of course be increased or lowered if you want to experiment on
+the effect this has on your models.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Splits data into training and testing sets}
+\FunctionTok{set.seed}\NormalTok{(}\DecValTok{777}\NormalTok{)}
+\NormalTok{trainIndex }\OtherTok{\textless{}{-}} \FunctionTok{createDataPartition}\NormalTok{(df}\SpecialCharTok{$}\NormalTok{price, }\AttributeTok{p =} \FloatTok{0.5}\NormalTok{, }\AttributeTok{list =} \ConstantTok{FALSE}\NormalTok{, }\AttributeTok{times =} \DecValTok{1}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{quote}
+One must also prepare our \emph{Machine Learning} framework and prepare
+our \emph{train} data set separately from the one used for
+\emph{validation}
+\end{quote}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{train\_data }\OtherTok{\textless{}{-}}\NormalTok{ df[trainIndex,]}
+\NormalTok{validation\_data  }\OtherTok{\textless{}{-}}\NormalTok{ df[}\SpecialCharTok{{-}}\NormalTok{trainIndex,]}
+\end{Highlighting}
+\end{Shaded}
+
+As we have seen in the course, the \emph{LASSO} method will be affected
+by the scale of the variables, so we need to \textbf{scale the
+variables} beforehand. Of course this should apply to both our
+\emph{train} and \emph{validation} data sets.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Scale the training and test data based on the training data mean and variance.}
+\NormalTok{ScalingValues }\OtherTok{\textless{}{-}} \FunctionTok{preProcess}\NormalTok{(train\_data, }\AttributeTok{method =} \FunctionTok{c}\NormalTok{(}\StringTok{"center"}\NormalTok{, }\StringTok{"scale"}\NormalTok{))}
+\NormalTok{train\_data }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(ScalingValues, train\_data)}
+\NormalTok{validation\_data }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(ScalingValues, validation\_data)}
+\end{Highlighting}
+\end{Shaded}
+
+\section{Variable selection}\label{variable-selection}
+
+Now we can fit the a regression model with \emph{LASSO} regularization
+and interpret the results, this may give us some information about which
+variables might be useful in the Random Forest model later. We fit the
+regression model using a using cross-validation to ensure it is giving
+robust results.
+
+\subsection{\texorpdfstring{Selecting the right value of \emph{lambda}
+for the
+LASSO}{Selecting the right value of lambda for the LASSO}}\label{selecting-the-right-value-of-lambda-for-the-lasso}
+
+As in many Machine Learning exercise, one must select hyperparameters to
+adjust the procedure and to ensure the best accuracy and performance.
+Here we want to select the regression model with a good balance of
+accuracy and a minimal number of regressors to avoid collinearity and
+over-fitting.
+
+In order to select precisely the penalization parameter \(lambda\) in
+the \emph{LASSO}, the grid search for has been defined between 0 and
+0.003, in \textbf{50} regular increments.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Control variables}
+\NormalTok{numbers }\OtherTok{\textless{}{-}} \DecValTok{5}
+\NormalTok{repeats }\OtherTok{\textless{}{-}} \DecValTok{20}
+\NormalTok{rcvTunes }\OtherTok{\textless{}{-}} \DecValTok{10} \CommentTok{\# tune number of models}
+\NormalTok{seed }\OtherTok{\textless{}{-}} \DecValTok{123}
+\CommentTok{\# repeated cross validation}
+\NormalTok{rcvSeeds }\OtherTok{\textless{}{-}} \FunctionTok{setSeeds}\NormalTok{(}\AttributeTok{method =} \StringTok{"repeatedcv"}\NormalTok{, }
+                     \AttributeTok{numbers =}\NormalTok{ numbers, }\AttributeTok{repeats =}\NormalTok{ repeats, }
+                     \AttributeTok{tunes =}\NormalTok{ rcvTunes, }\AttributeTok{seed =}\NormalTok{ seed)}
+
+
+\CommentTok{\# Controls for the CV }
+\NormalTok{rcvControl }\OtherTok{\textless{}{-}} \FunctionTok{trainControl}\NormalTok{(}\AttributeTok{method =} \StringTok{"repeatedcv"}\NormalTok{, }
+                        \AttributeTok{number =}\NormalTok{ numbers, }\AttributeTok{repeats =}\NormalTok{ repeats,}
+                        \AttributeTok{seeds =}\NormalTok{ rcvSeeds)}
+
+
+\FunctionTok{set.seed}\NormalTok{(}\DecValTok{123}\NormalTok{)}
+\NormalTok{lasso\_fit }\OtherTok{\textless{}{-}} \FunctionTok{train}\NormalTok{(price }\SpecialCharTok{\textasciitilde{}}\NormalTok{ .,}
+                   \AttributeTok{data =}\NormalTok{ train\_data, }
+                   \AttributeTok{method =} \StringTok{"glmnet"}\NormalTok{,}
+                   \AttributeTok{tuneGrid =} \FunctionTok{expand.grid}\NormalTok{(}\AttributeTok{alpha =} \DecValTok{1}\NormalTok{, }
+                                          \CommentTok{\# grid to search}
+                                          \AttributeTok{lambda =} \FunctionTok{seq}\NormalTok{(}\AttributeTok{from =}\DecValTok{0}\NormalTok{,}
+                                                       \AttributeTok{to=}\FloatTok{0.003}\NormalTok{,}
+                                                       \AttributeTok{length =} \DecValTok{50}\NormalTok{)),}
+                   \AttributeTok{trControl =}\NormalTok{ rcvControl)}
+\end{Highlighting}
+\end{Shaded}
+
+It always a good practice to visualize the outcome of the grid search to
+check whether the value of the hyperparameter (\emph{lambda} here)
+affects the outcome and if there exist a value that is optimal.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ggplot}\NormalTok{(lasso\_fit)   }\SpecialCharTok{+}
+  \FunctionTok{ggtitle}\NormalTok{(}\StringTok{"Lasso Penalization"}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{x =} \StringTok{"Regularization parameter (Lambda)"}\NormalTok{)}\SpecialCharTok{+}
+  \FunctionTok{theme\_minimal}\NormalTok{()}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/LassoPlot-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cbind}\NormalTok{(lasso\_fit}\SpecialCharTok{$}\NormalTok{bestTune}\SpecialCharTok{$}\NormalTok{lambda)  }\SpecialCharTok{\%\textgreater{}\%} 
+  \FunctionTok{kable}\NormalTok{(}\AttributeTok{digits=}\DecValTok{3}\NormalTok{, }\AttributeTok{col.names =} \FunctionTok{c}\NormalTok{(}\StringTok{"lambda (exp)"}\NormalTok{)) }\SpecialCharTok{\%\textgreater{}\%}
+  \FunctionTok{kable\_styling}\NormalTok{()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{longtable}[t]{r}
+\toprule
+lambda (exp)\\
+\midrule
+0.001\\
+\bottomrule
+\end{longtable}
+
+\begin{quote}
+We have a nice U-shape curve.
+\end{quote}
+
+It appears that the best value for \emph{lambda} is here
+\textbf{0.00104}. (This result is automatically updated when you
+\emph{knit} your notebook.)
+
+Since our goal is to feed a \emph{Random Forest} model, we can use the
+previous results and identify the variables and features selected by the
+LASSO procedure (when used with the right \emph{lambda}). This can also
+be done by visualizing the feature importance of the \emph{LASSO}
+regression:
+
+We first focused on the most important features with VIF being greater
+than 3 and refine the analysis later.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{theme\_models }\OtherTok{\textless{}{-}}  \FunctionTok{theme\_minimal}\NormalTok{()}\SpecialCharTok{+} \FunctionTok{theme}\NormalTok{(}\AttributeTok{plot.title =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{hjust =} \FloatTok{0.5}\NormalTok{),}
+                \AttributeTok{legend.position =} \StringTok{"none"}\NormalTok{) }
+
+\NormalTok{lasso\_varImp }\OtherTok{\textless{}{-}} \FunctionTok{data.frame}\NormalTok{(}\AttributeTok{variables =} \FunctionTok{row.names}\NormalTok{(}\FunctionTok{varImp}\NormalTok{(lasso\_fit)}\SpecialCharTok{$}\NormalTok{importance), }\FunctionTok{varImp}\NormalTok{(lasso\_fit)}\SpecialCharTok{$}\NormalTok{importance)}
+
+\CommentTok{\# Below we set that we only show feature importance with a value larger than 3}
+\CommentTok{\# You can lower this if you want to see more variables, or increase it if you want to see fewer.}
+
+\NormalTok{threshold }\OtherTok{=} \DecValTok{3}
+\NormalTok{lasso\_varImp }\OtherTok{\textless{}{-}}\NormalTok{ lasso\_varImp[lasso\_varImp}\SpecialCharTok{$}\NormalTok{Overall }\SpecialCharTok{\textgreater{}=}\NormalTok{ threshold,]}
+\FunctionTok{ggplot}\NormalTok{(}\AttributeTok{data =}\NormalTok{ lasso\_varImp, }\AttributeTok{mapping =} \FunctionTok{aes}\NormalTok{(}\AttributeTok{x=}\FunctionTok{reorder}\NormalTok{(variables, Overall),}
+                                        \AttributeTok{y=}\NormalTok{Overall,}
+                                        \AttributeTok{fill=}\NormalTok{variables)) }\SpecialCharTok{+}
+  \FunctionTok{coord\_flip}\NormalTok{() }\SpecialCharTok{+} \FunctionTok{geom\_bar}\NormalTok{(}\AttributeTok{stat =} \StringTok{"identity"}\NormalTok{, }\AttributeTok{position =} \StringTok{"dodge"}\NormalTok{) }\SpecialCharTok{+}
+\NormalTok{  theme\_models }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{x =} \StringTok{""}\NormalTok{, }\AttributeTok{y =} \StringTok{""}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{ggtitle}\NormalTok{(}\StringTok{"Feature Importance Lasso Regression"}\NormalTok{) }
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/unnamed-chunk-11-1.pdf}}
+
+We find that some of the categorical variables appear to be informative,
+mainly \emph{property type} and \emph{neighborhood}, it also appears
+like the variables with the strongest correlations with our target
+variable still are somewhat useful in the model. We can also look at the
+model out-of-sample \emph{Root Mean Squared Error} (RMSE), and compare
+this later to the results of the \emph{Random Forest}:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{lasso\_preds }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(lasso\_fit, validation\_data)}
+\NormalTok{Lasso.perf }\OtherTok{\textless{}{-}} \FunctionTok{rmse}\NormalTok{(}\AttributeTok{actual =}\NormalTok{ validation\_data}\SpecialCharTok{$}\NormalTok{price, }\AttributeTok{predicted =}\NormalTok{ lasso\_preds)}
+\end{Highlighting}
+\end{Shaded}
+
+\section{\texorpdfstring{Fitting a \emph{Random Forest}
+model}{Fitting a Random Forest model}}\label{fitting-a-random-forest-model}
+
+We are now ready to give it a try and fit the \textbf{Random Forest},
+but for this we need to specify some variables. Based on the variable
+importance in the \emph{LASSO} regression and which variables had the
+highest correlations with \textbf{price}, a good start is to use the
+model: \[ 
+price = property\_type + neighborhood + accommodates + bedrooms + cancellation\_policy + cleaning\_fee 
+\]
+
+as this contains what seems to be the most important variables, and it
+will not be too complex to fit.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Modify this formula (keep the syntax!) to choose your regressors}
+
+\NormalTok{MyRegressors }\OtherTok{\textless{}{-}} \StringTok{"property\_type + neighborhood + accommodates +}
+\StringTok{bedrooms +cancellation\_policy + cleaning\_fee"}
+\end{Highlighting}
+\end{Shaded}
+
+After a first experiment with a restricted number of trees (set to 10)we
+now run the model with \textbf{100} trees as we have seen that this may
+be crucial in the performances of a \emph{Random Forest} model.
+
+\begin{quote}
+Estimating that model with 100 tree takes time!
+\end{quote}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Training this model may take some time!!! }
+\NormalTok{Ntree }\OtherTok{\textless{}{-}}\DecValTok{100}  \CommentTok{\# The number of trees affect greatly the duration of the process}
+
+\CommentTok{\#Formula using the regressors\textquotesingle{} list defined above }
+\NormalTok{MyFormula }\OtherTok{\textless{}{-}} \FunctionTok{as.formula}\NormalTok{(}\FunctionTok{paste}\NormalTok{(}\StringTok{\textquotesingle{}price \textasciitilde{}\textquotesingle{}}\NormalTok{, MyRegressors))}
+
+\CommentTok{\# Change the formula below: }
+\NormalTok{rf\_fit }\OtherTok{\textless{}{-}} \FunctionTok{train}\NormalTok{(MyFormula,}
+                \AttributeTok{data =}\NormalTok{ train\_data,}
+                \AttributeTok{method =} \StringTok{"rf"}\NormalTok{,}
+                \AttributeTok{ntree =}\NormalTok{ Ntree)}
+\NormalTok{rf\_fit}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## Random Forest 
+## 
+## 24376 samples
+##     6 predictor
+## 
+## No pre-processing
+## Resampling: Bootstrapped (25 reps) 
+## Summary of sample sizes: 24376, 24376, 24376, 24376, 24376, 24376, ... 
+## Resampling results across tuning parameters:
+## 
+##   mtry  RMSE       Rsquared   MAE      
+##    2    0.9324490  0.1501057  0.2064559
+##    6    0.9251543  0.1561805  0.2083030
+##   11    0.9371773  0.1451030  0.2150847
+## 
+## RMSE was used to select the optimal model using the smallest value.
+## The final value used for the model was mtry = 6.
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{rf\_preds }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(rf\_fit, validation\_data)}
+\FunctionTok{rmse}\NormalTok{(}\AttributeTok{actual =}\NormalTok{ validation\_data}\SpecialCharTok{$}\NormalTok{price, }\AttributeTok{predicted =}\NormalTok{ rf\_preds)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.9826546
+\end{verbatim}
+
+With this model we find some slight improvement over the LASSO in terms
+of the RMSE.
+
+It is now interesting to see if the feature importance of the two
+different approaches are similar or not:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{theme\_models }\OtherTok{\textless{}{-}}  \FunctionTok{theme\_minimal}\NormalTok{()}\SpecialCharTok{+} \FunctionTok{theme}\NormalTok{(}\AttributeTok{plot.title =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{hjust =} \FloatTok{0.5}\NormalTok{),}
+                \AttributeTok{legend.position =} \StringTok{"none"}\NormalTok{) }
+
+\NormalTok{rf\_varImp }\OtherTok{\textless{}{-}} \FunctionTok{data.frame}\NormalTok{(}\AttributeTok{variables =} \FunctionTok{row.names}\NormalTok{(}\FunctionTok{varImp}\NormalTok{(rf\_fit)}\SpecialCharTok{$}\NormalTok{importance), }\FunctionTok{varImp}\NormalTok{(rf\_fit)}\SpecialCharTok{$}\NormalTok{importance)}
+
+\FunctionTok{ggplot}\NormalTok{(}\AttributeTok{data =}\NormalTok{ rf\_varImp, }\AttributeTok{mapping =} \FunctionTok{aes}\NormalTok{(}\AttributeTok{x=}\FunctionTok{reorder}\NormalTok{(variables, Overall),}
+                                        \AttributeTok{y=}\NormalTok{Overall,}
+                                        \AttributeTok{fill=}\NormalTok{variables)) }\SpecialCharTok{+}
+  \FunctionTok{coord\_flip}\NormalTok{() }\SpecialCharTok{+} \FunctionTok{geom\_bar}\NormalTok{(}\AttributeTok{stat =} \StringTok{"identity"}\NormalTok{, }\AttributeTok{position =} \StringTok{"dodge"}\NormalTok{) }\SpecialCharTok{+}
+\NormalTok{  theme\_models }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{x =} \StringTok{""}\NormalTok{, }\AttributeTok{y =} \StringTok{""}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{ggtitle}\NormalTok{(}\StringTok{"Feature Importance Random Forest"}\NormalTok{) }
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/rf_plot-1.pdf}}
+
+Comparing the result of the variable importance plot from the
+\emph{LASSO} with the one from \emph{Random Forest} we see some
+differences. While \emph{property type} and \emph{neighborhood} is still
+important, it is now less important than how many the unit accommodates,
+as well as the cleaning fee. We can also see that it is mainly just the
+impact of the \emph{M-Zone} which is the important feature in the
+\emph{neighborhood variable}, where previously it was \emph{S-Zone}.
+
+We can now also visualize the overall performances of the two models by
+comparing the distribution of the RMSE over the Cross-Validated samples.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# This graphics allows the comparison of results (on the SAME scale)}
+\CommentTok{\# even if number of CV samples are different}
+
+\NormalTok{lasso }\OtherTok{\textless{}{-}} \FunctionTok{as.data.frame}\NormalTok{(lasso\_fit}\SpecialCharTok{$}\NormalTok{resample}\SpecialCharTok{$}\NormalTok{RMSE)}
+\NormalTok{rf }\OtherTok{\textless{}{-}} \FunctionTok{as.data.frame}\NormalTok{(rf\_fit}\SpecialCharTok{$}\NormalTok{resample}\SpecialCharTok{$}\NormalTok{RMSE)}
+\FunctionTok{names}\NormalTok{(lasso) }\OtherTok{\textless{}{-}} \StringTok{"RMSE"}
+\FunctionTok{names}\NormalTok{(rf) }\OtherTok{\textless{}{-}} \StringTok{"RMSE"}
+
+\NormalTok{y.min }\OtherTok{\textless{}{-}} \FunctionTok{min}\NormalTok{(lasso, rf)}
+\NormalTok{y.max }\OtherTok{\textless{}{-}} \FunctionTok{max}\NormalTok{(lasso, rf)}
+
+\NormalTok{p.lasso }\OtherTok{\textless{}{-}} \FunctionTok{ggplot}\NormalTok{(lasso) }\SpecialCharTok{+}
+          \FunctionTok{aes}\NormalTok{(}\AttributeTok{x =} \StringTok{""}\NormalTok{, }\AttributeTok{y =}\NormalTok{ RMSE) }\SpecialCharTok{+}
+          \FunctionTok{geom\_boxplot}\NormalTok{(}\AttributeTok{fill =}\NormalTok{ SIAP.color) }\SpecialCharTok{+}
+          \FunctionTok{labs}\NormalTok{( }\AttributeTok{x =} \StringTok{"LASSO"}\NormalTok{, }\AttributeTok{y=} \StringTok{"RMSE"}\NormalTok{) }\SpecialCharTok{+}
+          \FunctionTok{coord\_cartesian}\NormalTok{(}\AttributeTok{ylim =} \FunctionTok{c}\NormalTok{(y.min, y.max))}\SpecialCharTok{+}
+          \FunctionTok{theme\_minimal}\NormalTok{()}
+
+\NormalTok{p.rf }\OtherTok{\textless{}{-}} \FunctionTok{ggplot}\NormalTok{(rf) }\SpecialCharTok{+}
+          \FunctionTok{aes}\NormalTok{(}\AttributeTok{x =} \StringTok{""}\NormalTok{, }\AttributeTok{y =}\NormalTok{ RMSE) }\SpecialCharTok{+}
+          \FunctionTok{geom\_boxplot}\NormalTok{(}\AttributeTok{fill =}\NormalTok{ orange.color) }\SpecialCharTok{+}
+          \FunctionTok{coord\_cartesian}\NormalTok{(}\AttributeTok{ylim =} \FunctionTok{c}\NormalTok{(y.min, y.max))}\SpecialCharTok{+}
+          \FunctionTok{labs}\NormalTok{( }\AttributeTok{x =} \StringTok{"Random Forest"}\NormalTok{, }\AttributeTok{y =}\StringTok{""}\NormalTok{)}\SpecialCharTok{+}
+          \FunctionTok{theme\_minimal}\NormalTok{()}
+
+
+\DocumentationTok{\#\# Grid plot}
+\NormalTok{p.lasso }\SpecialCharTok{+}\NormalTok{ p.rf }\SpecialCharTok{+} \FunctionTok{plot\_layout}\NormalTok{(}\AttributeTok{nrow =} \DecValTok{1}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/unnamed-chunk-14-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# class(p.lasso); class(p.rf); class(p.rf.opt)}
+\CommentTok{\# grid.newpage()}
+\CommentTok{\# grid.draw(cbind(ggplotGrob(p.lasso), ggplotGrob(p.rf), size = "last"))}
+\end{Highlighting}
+\end{Shaded}
+
+In terms of performance, the median value for the RMSE using the
+\emph{Random Forest} is \textbf{0.9262} which is slightly lower than
+\textbf{0.9562} for the regression model using \emph{LASSO} despite the
+fact that the \emph{Random Forest} model only using a small subset of
+the variables available. We also observe that the \emph{Random Forest}
+model has a much lower variance since the dispersion of the errors -
+measured by the values of the RMSEs on the validation sets - is lower
+magnitude compared to the ones for the \emph{LASSO}.
+
+\begin{quote}
+We are confident that the \textbf{Random Forest} model would be the best
+suited for predicting a price on a new data set!
+\end{quote}
+
+\section{We went a bit further}\label{we-went-a-bit-further}
+
+\begin{quote}
+We let the algorithm sort out the variables selection itself
+\end{quote}
+
+A more common approach in machine learning where the algorithm has a
+natural way of selecting variables is to let the algorithm sort out the
+variable selection itself. In large data sets this can be very difficult
+to train as the computational complexity grows with your data and choice
+of hyperparameters.
+
+We fixed here the \emph{.mtry} hyperparameter, limiting the maximum
+number of variables considered at each node to \textbf{6}. Not fixing
+this parameter, and then letting the algorithm examine all variables all
+the time, could lead to a very high computation time and this would
+probably not be efficient.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Training this model may take some time.}
+
+\CommentTok{\# Change the formula below: }
+\NormalTok{rf\_fit\_opt }\OtherTok{\textless{}{-}} \FunctionTok{train}\NormalTok{(price }\SpecialCharTok{\textasciitilde{}}\NormalTok{ .,}
+                \AttributeTok{data =}\NormalTok{ train\_data,}
+                \AttributeTok{method =} \StringTok{"rf"}\NormalTok{,}
+                \AttributeTok{ntree =} \DecValTok{100}\NormalTok{,}
+                \AttributeTok{tuneGrid =} \FunctionTok{expand.grid}\NormalTok{(}\AttributeTok{.mtry =} \DecValTok{6}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{rf\_fit\_opt}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## Random Forest 
+## 
+## 24376 samples
+##    13 predictor
+## 
+## No pre-processing
+## Resampling: Bootstrapped (25 reps) 
+## Summary of sample sizes: 24376, 24376, 24376, 24376, 24376, 24376, ... 
+## Resampling results:
+## 
+##   RMSE       Rsquared   MAE      
+##   0.8027999  0.3386982  0.1807132
+## 
+## Tuning parameter 'mtry' was held constant at a value of 6
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{rf\_opt\_preds }\OtherTok{\textless{}{-}} \FunctionTok{predict}\NormalTok{(rf\_fit\_opt, validation\_data)}
+\FunctionTok{rmse}\NormalTok{(}\AttributeTok{actual =}\NormalTok{ validation\_data}\SpecialCharTok{$}\NormalTok{price, }\AttributeTok{predicted =}\NormalTok{ rf\_opt\_preds)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## [1] 0.8638984
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{theme\_models }\OtherTok{\textless{}{-}}  \FunctionTok{theme\_minimal}\NormalTok{()}\SpecialCharTok{+} \FunctionTok{theme}\NormalTok{(}\AttributeTok{plot.title =} \FunctionTok{element\_text}\NormalTok{(}\AttributeTok{hjust =} \FloatTok{0.5}\NormalTok{),}
+                \AttributeTok{legend.position =} \StringTok{"none"}\NormalTok{) }
+
+\NormalTok{rf\_opt\_varImp }\OtherTok{\textless{}{-}} \FunctionTok{data.frame}\NormalTok{(}\AttributeTok{variables =} \FunctionTok{row.names}\NormalTok{(}\FunctionTok{varImp}\NormalTok{(rf\_fit\_opt)}\SpecialCharTok{$}\NormalTok{importance), }\FunctionTok{varImp}\NormalTok{(rf\_fit\_opt)}\SpecialCharTok{$}\NormalTok{importance)}
+
+\FunctionTok{ggplot}\NormalTok{(}\AttributeTok{data =}\NormalTok{ rf\_opt\_varImp, }\AttributeTok{mapping =} \FunctionTok{aes}\NormalTok{(}\AttributeTok{x=}\FunctionTok{reorder}\NormalTok{(variables, Overall),}
+                                        \AttributeTok{y=}\NormalTok{Overall,}
+                                        \AttributeTok{fill=}\NormalTok{variables)) }\SpecialCharTok{+}
+  \FunctionTok{coord\_flip}\NormalTok{() }\SpecialCharTok{+} \FunctionTok{geom\_bar}\NormalTok{(}\AttributeTok{stat =} \StringTok{"identity"}\NormalTok{, }\AttributeTok{position =} \StringTok{"dodge"}\NormalTok{) }\SpecialCharTok{+}
+\NormalTok{  theme\_models }\SpecialCharTok{+}
+  \FunctionTok{labs}\NormalTok{(}\AttributeTok{x =} \StringTok{""}\NormalTok{, }\AttributeTok{y =} \StringTok{""}\NormalTok{) }\SpecialCharTok{+}
+  \FunctionTok{ggtitle}\NormalTok{(}\StringTok{"Feature Importance Random Forest"}\NormalTok{) }
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/unnamed-chunk-18-1.pdf}}
+
+The feature importance graphic come here as \textbf{a surprise} since
+the variables that seem to have the greatest importance are new and were
+not previously selected. Both \emph{latitude} and \emph{longitude}, but
+also \emph{availablity365}, are now very important to predict prices,
+when we let the model choose the variables (up to 6) at each node. This
+actually makes sense since the location of any renting place is
+certainly an important component of the renting price. The
+\emph{availablilty365} may be a proxy to determine long-term (and thus
+cheaper) prices. The reviews from previous customers seem to have a
+great effect as well as they probably reflect the prices quite
+efficiently.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{rf.opt }\OtherTok{\textless{}{-}} \FunctionTok{as.data.frame}\NormalTok{(rf\_fit\_opt}\SpecialCharTok{$}\NormalTok{resample}\SpecialCharTok{$}\NormalTok{RMSE)}
+\FunctionTok{names}\NormalTok{(rf.opt) }\OtherTok{\textless{}{-}} \StringTok{"RMSE"}
+\NormalTok{y.min }\OtherTok{\textless{}{-}} \FunctionTok{min}\NormalTok{(lasso, rf, rf.opt)}
+\NormalTok{y.max }\OtherTok{\textless{}{-}} \FunctionTok{max}\NormalTok{(lasso, rf, rf.opt)}
+
+
+\NormalTok{p.rf.opt }\OtherTok{\textless{}{-}} \FunctionTok{ggplot}\NormalTok{(rf.opt) }\SpecialCharTok{+}
+          \FunctionTok{aes}\NormalTok{(}\AttributeTok{x =} \StringTok{""}\NormalTok{, }\AttributeTok{y =}\NormalTok{ RMSE) }\SpecialCharTok{+}
+          \FunctionTok{geom\_boxplot}\NormalTok{(}\AttributeTok{fill =}\NormalTok{ pink.color) }\SpecialCharTok{+}
+          \FunctionTok{coord\_cartesian}\NormalTok{(}\AttributeTok{ylim =} \FunctionTok{c}\NormalTok{(y.min, y.max))}\SpecialCharTok{+}
+          \FunctionTok{labs}\NormalTok{( }\AttributeTok{x =} \StringTok{"Random Forest opt"}\NormalTok{, }\AttributeTok{y =}\StringTok{""}\NormalTok{)}\SpecialCharTok{+}
+          \FunctionTok{theme\_minimal}\NormalTok{()}
+
+
+\NormalTok{p.lasso }\SpecialCharTok{+}\NormalTok{ p.rf }\SpecialCharTok{+}\NormalTok{ p.rf.opt }\SpecialCharTok{+} \FunctionTok{plot\_layout}\NormalTok{(}\AttributeTok{nrow =} \DecValTok{1}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{ProjectSIAP_files/ProjectSIAP_files/figure-latex/unnamed-chunk-19-1.pdf}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# grid.newpage()}
+\CommentTok{\# grid.draw(cbind(ggplotGrob(p.lasso),}
+\CommentTok{\#                 ggplotGrob(p.rf) ,}
+\CommentTok{\#                 ggplotGrob(p.rf.opt) ,}
+\CommentTok{\#                 size = "last"))}
+\end{Highlighting}
+\end{Shaded}
+
+\section{Conclusion}\label{conclusion}
+
+In this exercise, it seems that the \emph{Random Forest} model is
+performing much better when all parameters are optimized and when the
+model has enough trees to learn and ``\emph{bagg}''. Increasing the
+number of trees to 100 lead to a great increase in performance but the
+greatest improvement came from letting the algorithm choose (within a
+limit of 6) which variables to use at each decision node. This automatic
+procedure is here very efficient since this model is better than the
+ones using our pre-selected set of variables.
+
+Letting the model choose the variables used to split in each tree, even
+if we limited the maximum number, led also to a better understanding of
+which variables we should consider when trying to predict a price. This
+came here as a surprise since the variables found to be the most
+important were not the ones selected by the \emph{LASSO} procedure.
+
+This confirms that, in Machine Learning, one should always try different
+methods and compare their performances. This provides also a
+multifaceted view of the same problem using different methods, different
+representations and different outcomes.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{Corresponding functions if you use Python for this
+project}\label{corresponding-functions-if-you-use-python-for-this-project}
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{pandas} and \emph{numpy} offer great functions for handling your
+  data.
+\item
+  \emph{Sklearns} ensemble library has the function
+  \emph{ensemble.RandomForestClassifier()}, which can be used to train
+  the Random Forest model. It also has gradient boosting functions like
+  \emph{ensemble.GradientBoostingClassifier()} and
+  \emph{ensemble.GradientBoostingRegressor()}.
+\item
+  the library \emph{imbalanced-learn} has tools for oversampling, such
+  as the SMOTE algorithm.
+\item
+  \emph{matplotlib} offers good visualizations for your results,
+  including feature importance plots.
+\end{itemize}
+
+\end{document}
