@@ -8,6 +8,7 @@ output:
   html_document:
     df_print: paged
     toc: yes
+    toc_float: true
     keep_md: yes
     code_folding: show
     fig_width: 6.5
@@ -73,7 +74,7 @@ library(xtable)
 ```{r, include = FALSE}
 
 # Reading DHS survey data from SIAP's website
-ChildMarriagedf <- read.csv(here("../data/ChildMarriage.csv"))
+ChildMarriagedf <- read.csv("../data/ChildMarriage.csv")
 
 # Explanation of datasets variables can be found here: https://dhsprogram.com/pubs/pdf/DHSG4/Recode7_DHS_10Sep2018_DHSG4.pdf
 

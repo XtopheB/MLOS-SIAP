@@ -8,6 +8,7 @@ output:
   html_document:
     df_print: paged
     toc: yes
+    toc_float: true
     keep_md: yes
     code_folding: show
     fig_width: 6.5
@@ -18,6 +19,7 @@ output:
     keep_tex: yes
     fig_width: 6.5
     fig_height: 4
+always_allow_html: true
 ---
 
 ```{r setup, include=FALSE}
@@ -97,7 +99,7 @@ As we recall we struggled with achieving good accuracy measures that accounted f
 # Reading DHS survey data
 # Explanation of datasets variables can be found here: https://dhsprogram.com/pubs/pdf/DHSG4/Recode7_DHS_10Sep2018_DHSG4.pdf
 
-ChildMarriagedf <- read.csv(here("../data/ChildMarriage.csv"))
+ChildMarriagedf <- read.csv("../data/ChildMarriage.csv")
 
 # Filters the data set down to a few variables
 ChildMarriage <- ChildMarriagedf %>% 
