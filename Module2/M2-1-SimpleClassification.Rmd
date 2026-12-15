@@ -7,7 +7,7 @@ output:
   html_document:
     df_print: paged
     toc: yes
-    keep_md: yes
+    keep_md: no
     code_folding: show
     fig_width: 6.5
     fig_height: 4
@@ -114,6 +114,24 @@ ggplot(data = twoClass,aes(x = Education, y= 1)) +
 ```
 
 
+```{r univariateJitterfig}
+# univariate plot 
+ggplot(data = twoClass,aes(x = Education, y= 1)) + 
+  geom_jitter(aes(color = classes), 
+              width = 0.002,  height = 0.005,
+               size = 2, alpha = .5) +
+  scale_colour_manual(name = 'classes', 
+                      values = twoClassColor) +
+  scale_y_continuous(           # Adding jitter requires controling scale
+    limits = c(0.95, 1.05),
+    breaks = 1, expand = c(0, 0) )   +
+  theme_minimal()+ 
+  theme(axis.title.y=element_blank(),
+        axis.text.y=element_blank(),
+        axis.ticks.y=element_blank())
+```
+
+
 Note that we have defined *Urban* as being the first class, but we may want to change this along the way.
 
 ```{r bivariatefig}
@@ -171,8 +189,6 @@ PlotGrid <- function(pred,title) {
 
 }
 ```
-
-
 
 # Classifiers
 
