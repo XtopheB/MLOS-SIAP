@@ -7,7 +7,7 @@ output:
   html_document:
     df_print: paged
     toc: yes
-    keep_md: yes
+    keep_md: no
     code_folding: show
     fig_width: 6.5
     fig_height: 4
