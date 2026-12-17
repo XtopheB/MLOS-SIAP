@@ -268,7 +268,7 @@
     gridCells: 100,                  // grid used for the contours (regions use every second cell)
     regionOpacity: { min: 0.08, extra: 0.22 },
     pointRadius: 6, svRadius: 10, hitRadius: 11,
-    colors: { A: "#F8766D", B: "#00BFC4", boundary: "#222", margin: "#555", grid: "#ebebeb", text: "#4d4d4d" }
+   colors: { A: "#F8766D", B: "#00BFC4", boundary: "#b0b0b0", margin: "#cfcfcf", grid: "#ebebeb", text: "#4d4d4d" }
   };
 
   var M = CONFIG.margin, CL = CONFIG.colors;
@@ -506,11 +506,10 @@
     if (model && opts.showSV) model.sv.forEach(function (s) { isSV[s.x + "," + s.y] = true; });
     pts.forEach(function (p) {
       var cx = sx(p.x).toFixed(1), cy = sy(p.y).toFixed(1);
-      if (isSV[p.x + "," + p.y]) out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + CONFIG.svRadius + '" fill="none" stroke="#000" stroke-width="2"/>');
       out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (p.c === 1 ? CL.A : CL.B) + '" stroke="#fff" stroke-width="1.5"/>');
       if (model && (model.f(p.x, p.y) >= 0 ? 1 : -1) !== p.c) {        // misclassified: black cross
         var d = 4.5, x = +cx, y = +cy;
-        out.push('<path d="M' + (x - d) + ' ' + (y - d) + 'L' + (x + d) + ' ' + (y + d) + 'M' + (x - d) + ' ' + (y + d) + 'L' + (x + d) + ' ' + (y - d) + '" stroke="#000" stroke-width="2"/>');
+        out.push('<path d="M' + (x - d) + ' ' + (y - d) + 'L' + (x + d) + ' ' + (y + d) + 'M' + (x - d) + ' ' + (y + d) + 'L' + (x + d) + ' ' + (y - d) + '" stroke="#999" stroke-width="2"/>');
       }
     });
     return out.join("");
