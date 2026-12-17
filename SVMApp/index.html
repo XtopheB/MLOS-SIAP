@@ -212,7 +212,7 @@
     hint: "Add points of both classes to train the SVM.",
     labelN: "Points (class A / class B)",
     labelSV: "Support vectors",
-    labelAcc: "Training accuracy",
+    labelAcc: "Accuracy",
     labelMargin: "Margin width (linear kernel)",
     notAvailable: "–",
     warning: "The optimization did not fully converge; try a smaller C or other parameters.",
@@ -223,12 +223,12 @@
         <li><b>Decision boundary</b> (solid line): points on one side are predicted as class A, on the other side as class B.
             The colour of the background shows the predicted class.</li>
         <li><b>Margin</b> (dashed lines): the band around the boundary. The SVM looks for the boundary with the widest margin.</li>
-        <li><b>Support vectors</b> (ringed points): the points on or inside the margin, or misclassified. Only they determine the
-            boundary: removing any other point changes nothing.</li>
-        <li><b>Crosses</b> mark training points that are misclassified.</li>
-        <li><b>Cost C</b> controls the trade-off between a wide margin and few training errors.</li>
+        <li><b>Crosses</b> mark points that are misclassified.</li>
+        <li><b>Cost C</b> controls the trade-off between  margin and errors.</li>
         <li><b>Kernel</b>: a way to draw curved boundaries. The SVM works as if the points were mapped to a space where a
             straight boundary is enough (the &ldquo;kernel trick&rdquo;).</li>
+        <li><b>Support vectors</b> (ringed points): the points on or inside the margin, or misclassified. Only they determine the
+        boundary: removing any other point changes nothing.</li>
       </ul>
       <p>Axes X1 and X2 are the two variables describing each point.</p>`
   };
