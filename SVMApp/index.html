@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Vector Machines</title>
+
+<!-- =====================================================================
+     1. CSS  (look and layout; colours are defined once in :root)
+     ===================================================================== -->
+<style>
+  :root {
+    --siap: #2874A6;        /* page blue: headings, labels, buttons */
+    --classA: #F8766D;      /* class A (red) */
+    --classB: #00BFC4;      /* class B (teal) */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 15px 20px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.43; color: #333; background: #fff; }
+  h1 { font-size: 26px; font-weight: 500; margin: 0 0 6px; }
+  h3 { font-size: 17px; font-weight: 500; margin: 16px 0 8px; color: var(--siap); }
+  h3:first-child { margin-top: 0; }
+  h4 { font-size: 16px; font-weight: 500; margin: 0 0 6px; color: var(--siap); }
+  a { color: var(--siap); }
+  .subtitle { font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+  .author { font-size: 16px; font-weight: 500; color: var(--siap); margin: 0 0 4px; }
+  .credit { font-size: 12px; margin: 0 0 12px; color: #555; }
+
+  /* Foldable helper */
+  details { background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 10px 16px; margin-bottom: 14px; }
+  summary { cursor: pointer; font-size: 16px; font-weight: 700; color: var(--siap); }
+  .helpbody { margin-top: 8px; }
+  .helpbody p { margin: 0 0 8px; }
+  .helpbody ol { margin: 0 0 8px; padding-left: 22px; }
+
+  /* Two columns (side panel + plot); wraps to one column on narrow screens */
+  .layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .side { flex: 0 0 330px; background: #f5f5f5; border: 1px solid #e3e3e3; border-radius: 4px; padding: 19px; }
+  .side p { margin: 0 0 8px; }
+  .main { flex: 1 1 420px; min-width: 0; max-width: 640px; }
+
+  /* Buttons and form controls */
+  button { font: inherit; color: #fff; background: var(--siap); border: 1px solid var(--siap); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+  button:hover { background: #1f5d85; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .btnrow button.cls { color: #333; background: #fff; border: 2px solid #ccc; display: flex; align-items: center; gap: 6px; }
+  .btnrow button.cls[aria-pressed="true"] { border-color: #333; font-weight: 700; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .btnrow button.preset { background: #fff; color: var(--siap); }
+  .btnrow button.preset:hover { background: #eaf1f7; }
+  select { font: inherit; padding: 5px 8px; width: 100%; border: 1px solid #bbb; border-radius: 4px; background: #fff; margin-bottom: 8px; }
+  .sl { margin: 0 0 8px; }
+  .sl label { display: flex; justify-content: space-between; margin-bottom: 2px; font-weight: 700; color: var(--siap); }
+  .sl input[type=range] { width: 100%; accent-color: var(--siap); }
+  .sl[hidden] { display: none; }
+  .note { font-size: 12px; color: #444; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--siap); cursor: pointer; }
+  .check input { margin: 0; accent-color: var(--siap); }
+  :focus-visible { outline: 2px solid var(--siap); outline-offset: 2px; }
+
+  /* Kernel explanation box */
+  .kbox { background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 8px 10px; margin: 0 0 10px; font-size: 13px; }
+  .kbox .formula { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
+
+  /* Plot, statistics and explanations */
+  svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid #eee; cursor: crosshair; }
+  svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  table { border-collapse: collapse; }
+  .stats { width: 100%; margin: 10px 0 0; }
+  .stats td { padding: 5px 8px; border-top: 1px solid #ddd; }
+  .stats td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .warn { color: #b03a2e; font-weight: 700; margin: 6px 0 0; }
+  .card { border: 1px solid #e3e3e3; border-radius: 4px; padding: 12px 16px; margin: 16px 0 0; }
+  .card p, .card ul { margin: 0 0 8px; }
+  .card ul { padding-left: 20px; }
+</style>
+</head>
+
+<body>
+<!-- =====================================================================
+     2. HTML  (page skeleton only: every visible text is filled in from
+        the TEXT block of the script via the data-text attributes)
+     ===================================================================== -->
+  <h1 data-text="title"></h1>
+  <p class="subtitle" data-text="subtitle"></p>
+  <p class="author"><span data-text="author"></span> – <em data-text="version"></em></p>
+  <p class="credit" data-text="credit"></p>
+
+  <details id="help">
+    <summary data-text="helpSummary"></summary>
+    <div class="helpbody" data-text="helpHtml"></div>
+  </details>
+
+  <div class="layout">
+    <div class="side">
+      <h3 data-text="pointsTitle"></h3>
+      <p data-text="pointsNote"></p>
+      <div class="btnrow">
+        <button type="button" class="cls" id="clsA" aria-pressed="true"><i class="dot" style="background:var(--classA)"></i><span data-text="classA"></span></button>
+        <button type="button" class="cls" id="clsB" aria-pressed="false"><i class="dot" style="background:var(--classB)"></i><span data-text="classB"></span></button>
+      </div>
+      <p data-text="presetsLabel" style="margin-bottom:4px"></p>
+      <div class="btnrow" id="presets"></div>
+      <div class="btnrow"><button type="button" id="clear" data-text="clearBtn"></button></div>
+
+      <h3 data-text="kernelTitle"></h3>
+      <select id="kernel" aria-label="Kernel"></select>
+      <div class="kbox" id="kbox"></div>
+      <div class="sl" id="row_degree" hidden><label for="s_degree"><span data-text="labelDegree"></span><output id="o_degree"></output></label><input type="range" id="s_degree"></div>
+      <div class="sl" id="row_gamma" hidden><label for="s_gamma"><span data-text="labelGamma"></span><output id="o_gamma"></output></label><input type="range" id="s_gamma"></div>
+      <div class="sl" id="row_c0" hidden><label for="s_c0"><span data-text="labelC0"></span><output id="o_c0"></output></label><input type="range" id="s_c0"></div>
+
+      <h3 data-text="costTitle"></h3>
+      <div class="sl"><label for="s_C"><span data-text="labelC"></span><output id="o_C"></output></label><input type="range" id="s_C"></div>
+      <p class="note" data-text="costNote"></p>
+
+      <h3 data-text="displayTitle"></h3>
+      <label class="check"><input type="checkbox" id="showSV" checked><span data-text="showSV"></span></label>
+      <label class="check"><input type="checkbox" id="showMargin" checked><span data-text="showMargin"></span></label>
+      <label class="check"><input type="checkbox" id="showRegions" checked><span data-text="showRegions"></span></label>
+    </div>
+
+    <div class="main">
+      <svg id="plot" viewBox="0 0 560 556" role="img" aria-label="Scatter plot of two classes with the SVM decision boundary"></svg>
+      <table class="stats">
+        <tr><td id="l_n"></td><td id="m_n"></td></tr>
+        <tr><td id="l_sv"></td><td id="m_sv"></td></tr>
+        <tr><td id="l_acc"></td><td id="m_acc"></td></tr>
+        <tr><td id="l_margin"></td><td id="m_margin"></td></tr>
+      </table>
+      <p class="warn" id="warn"></p>
+
+      <div class="card">
+        <h4 data-text="bottomTitle"></h4>
+        <div data-text="bottomHtml"></div>
+      </div>
+    </div>
+  </div>
+
+<!-- =====================================================================
+     3. JAVASCRIPT
+        A. TEXT          - every visible text (edit here to rewrite the wording)
+        B. CONFIG        - ranges, defaults, sizes, colours
+        C. DATA          - ready-made datasets (seeded random generators)
+        D. SVM ENGINE    - kernels, SMO solver, decision function
+        E. DRAWING       - contours, regions, points (return SVG text)
+        F. UPDATE        - trains the SVM and redraws everything
+        G. INTERACTION   - clicks on the plot, buttons, sliders
+        H. INIT          - fills texts, builds controls, first display
+     ===================================================================== -->
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- A. TEXT ----------
+     Every visible text lives here. helpHtml, bottomHtml and the kernel formulas may contain HTML. */
+  var TEXT = {
+    title: "Support Vector Machines",
+    subtitle: "How do the kernel and the cost C shape a classifier?",
+    author: "Christophe Bontemps",
+    version: "November 2026 - V3",
+    credit: 'Inspired by the interactive SVM demo of Jonas Greitemann ' +
+            '(<a href="https://greitemann.dev/svm-demo" target="_blank" rel="noopener">greitemann.dev/svm-demo</a>). ' +
+            'This version was written from scratch.',
+
+    helpSummary: "How to use this exercise",
+    helpHtml: `
+      <p><b>Objective.</b> A Support Vector Machine (SVM) separates two classes of points with the boundary that
+      leaves the widest possible margin. Here you build the data yourself and see how the <i>kernel</i> and the
+      <i>cost</i> C change the boundary.</p>
+      <ol>
+        <li>Choose a ready-made dataset, or add your own points: select Class A or Class B, then click on the plot.
+            Right-click adds a point of the other class; clicking on an existing point removes it.</li>
+        <li>Start with the <b>Linear</b> kernel. The solid line is the decision boundary, the dashed lines are the
+            margin, and the ringed points are the <i>support vectors</i>.</li>
+        <li>Change <b>C</b>. Small C gives a wide margin that tolerates errors; large C gives a narrow margin with
+            few errors.</li>
+        <li>Load <i>XOR</i> or <i>Circles</i> with the Linear kernel: it fails. Then switch to Polynomial or RBF.</li>
+        <li>With RBF, increase γ and watch the boundary wrap around individual points (overfitting).</li>
+      </ol>
+      <p><b>To think about.</b> Which points determine the boundary? What happens if you remove a point that is not
+      a support vector? When is a very flexible kernel a bad idea?</p>`,
+
+    pointsTitle: "Points",
+    pointsNote: "Click on the plot to add a point of the selected class.",
+    classA: "Class A",
+    classB: "Class B",
+    presetsLabel: "Ready-made datasets (click again for a new sample):",
+    presets: { separable: "Separable", overlapping: "Overlapping", xor: "XOR", circles: "Circles", moons: "Moons" },
+    clearBtn: "Clear points",
+
+    kernelTitle: "Kernel",
+    kernels: {
+      linear: { label: "Linear", formula: "K(x, z) = x · z",
+        text: "Separates the classes with a straight line. Easy to read, but it fails when the classes cannot be separated by a line (XOR, circles)." },
+      poly: { label: "Polynomial", formula: "K(x, z) = (γ x · z + c<sub>0</sub>)<sup>d</sup>",
+        text: "Curved boundaries of degree d (d = 2: ellipses, parabolas, hyperbolas). A larger d is more flexible, with a greater risk of overfitting." },
+      rbf: { label: "Radial basis function (RBF)", formula: "K(x, z) = exp(−γ ‖x − z‖²)",
+        text: "Each point has a local influence. Small γ: smooth, almost linear boundary. Large γ: the boundary wraps around individual points (overfitting)." },
+      sigmoid: { label: "Sigmoid", formula: "K(x, z) = tanh(γ x · z + c<sub>0</sub>)",
+        text: "Inspired by neural networks. It is not always a valid kernel, so the result can look odd; it is shown mainly for comparison." }
+    },
+    labelDegree: "Degree d",
+    labelGamma: "γ (gamma)",
+    labelC0: "c<sub>0</sub> (offset)",
+    costTitle: "Cost",
+    labelC: "Cost C",
+    costNote: "Small C: wide margin, errors tolerated (smoother boundary). Large C: narrow margin, few errors (risk of overfitting).",
+    displayTitle: "Display",
+    showSV: "Highlight support vectors",
+    showMargin: "Show the margin (dashed lines)",
+    showRegions: "Show the predicted regions",
+
+    hint: "Add points of both classes to train the SVM.",
+    labelN: "Points (class A / class B)",
+    labelSV: "Support vectors",
+    labelAcc: "Training accuracy",
+    labelMargin: "Margin width (linear kernel)",
+    notAvailable: "–",
+    warning: "The optimization did not fully converge; try a smaller C or other parameters.",
+
+    bottomTitle: "How to read the graphic",
+    bottomHtml: `
+      <ul>
+        <li><b>Decision boundary</b> (solid line): points on one side are predicted as class A, on the other side as class B.
+            The colour of the background shows the predicted class.</li>
+        <li><b>Margin</b> (dashed lines): the band around the boundary. The SVM looks for the boundary with the widest margin.</li>
+        <li><b>Support vectors</b> (ringed points): the points on or inside the margin, or misclassified. Only they determine the
+            boundary: removing any other point changes nothing.</li>
+        <li><b>Crosses</b> mark training points that are misclassified.</li>
+        <li><b>Cost C</b> controls the trade-off between a wide margin and few training errors.</li>
+        <li><b>Kernel</b>: a way to draw curved boundaries. The SVM works as if the points were mapped to a space where a
+            straight boundary is enough (the &ldquo;kernel trick&rdquo;).</li>
+      </ul>
+      <p>Axes X1 and X2 are the two variables describing each point.</p>`
+  };
+
+  /* ---------- B. CONFIG ---------- */
+  var CONFIG = {
+    helpOpen: true,                  // true = helper open at first load, false = folded
+    startPreset: "overlapping",      // dataset shown at first load (null = empty plot)
+    startKernel: "linear",
+    seed: 20261,                     // seed of the first sample of every dataset; each click on the same
+                                     // dataset button then draws a new one
+    perClass: 30,                    // points per class in the ready-made datasets
+    maxPoints: 300,
+
+    // Sliders. log: true = the slider moves the exponent, the parameter is 10^value.
+    sliders: {
+      C:      { min: -2,   max: 3,   step: 0.25, log: true, start: 0 },
+      gamma:  { min: -1.5, max: 1.5, step: 0.1,  log: true },
+      degree: { min: 2,    max: 5,   step: 1 },
+      c0:     { min: -2,   max: 2,   step: 0.1 }
+    },
+    // Kernels: parameters each one uses, and their start values (set when the kernel is selected)
+    kernels: {
+      linear:  { params: [],                       start: {} },
+      poly:    { params: ["degree", "gamma", "c0"], start: { degree: 2, gamma: 1, c0: 1 } },
+      rbf:     { params: ["gamma"],                 start: { gamma: 2 } },
+      sigmoid: { params: ["gamma", "c0"],           start: { gamma: 1, c0: 0 } }
+    },
+
+    // SMO solver
+    tolerance: 1e-3,
+    maxIterations: 100000,
+
+    // Drawing. The data space is the square [-1, 1] x [-1, 1].
+    width: 560, height: 556,
+    margin: { left: 46, right: 14, top: 14, bottom: 42 },
+    gridCells: 100,                  // grid used for the contours (regions use every second cell)
+    regionOpacity: { min: 0.08, extra: 0.22 },
+    pointRadius: 6, svRadius: 10, hitRadius: 11,
+    colors: { A: "#F8766D", B: "#00BFC4", boundary: "#222", margin: "#555", grid: "#ebebeb", text: "#4d4d4d" }
+  };
+
+  var M = CONFIG.margin, CL = CONFIG.colors;
+  var plotW = CONFIG.width - M.left - M.right, plotH = CONFIG.height - M.top - M.bottom;
+  function sx(x) { return M.left + (x + 1) / 2 * plotW; }          // data -> SVG
+  function sy(y) { return M.top + (1 - y) / 2 * plotH; }
+  function el(id) { return document.getElementById(id); }
+
+  /* ---------- C. DATA (ready-made datasets) ---------- */
+  // Small seeded random generator (mulberry32) and Gaussian numbers (Box-Muller)
+  function rng(seed) {
+    var a = seed >>> 0;
+    function uniform() {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function normal() { return Math.sqrt(-2 * Math.log(1 - uniform())) * Math.cos(2 * Math.PI * uniform()); }
+    return { uniform: uniform, normal: normal };
+  }
+  function clip(v) { return Math.max(-0.95, Math.min(0.95, v)); }
+
+  // Each generator returns points {x, y, c}: c = +1 (class A) or -1 (class B)
+  var GENERATORS = {
+    blobs: function (r, centers, sd, per) {                         // centers: [[x, y, c], ...]
+      var out = [];
+      centers.forEach(function (m) {
+        for (var i = 0; i < per; i++) out.push({ x: clip(m[0] + sd * r.normal()), y: clip(m[1] + sd * r.normal()), c: m[2] });
+      });
+      return out;
+    },
+    separable:   function (r, n) { return GENERATORS.blobs(r, [[-0.5, -0.3, 1], [0.5, 0.4, -1]], 0.17, n); },
+    overlapping: function (r, n) { return GENERATORS.blobs(r, [[-0.3, -0.2, 1], [0.3, 0.25, -1]], 0.3, n); },
+    xor:         function (r, n) { return GENERATORS.blobs(r, [[-0.5, -0.5, 1], [0.5, 0.5, 1], [-0.5, 0.5, -1], [0.5, -0.5, -1]], 0.17, Math.round(n / 2)); },
+    circles:     function (r, n) {
+      var out = [];
+      [[0.3, 1], [0.75, -1]].forEach(function (g) {
+        for (var i = 0; i < n; i++) {
+          var t = 2 * Math.PI * r.uniform(), rad = g[0] + 0.06 * r.normal();
+          out.push({ x: clip(rad * Math.cos(t)), y: clip(rad * Math.sin(t)), c: g[1] });
+        }
+      });
+      return out;
+    },
+    moons:       function (r, n) {
+      var out = [];
+      for (var i = 0; i < n; i++) {
+        var t = Math.PI * r.uniform(), u = Math.PI * r.uniform();
+        out.push({ x: clip(0.6 * Math.cos(t) - 0.3 + 0.07 * r.normal()), y: clip(0.6 * Math.sin(t) - 0.15 + 0.07 * r.normal()), c: 1 });
+        out.push({ x: clip(0.6 * (1 - Math.cos(u)) - 0.3 + 0.07 * r.normal()), y: clip(0.6 * (0.5 - Math.sin(u)) - 0.15 + 0.07 * r.normal()), c: -1 });
+      }
+      return out;
+    }
+  };
+  var presetCount = {};                                              // how many samples of each dataset were drawn
+  function makePreset(key) {
+    var k = presetCount[key] || 0;
+    presetCount[key] = k + 1;
+    return GENERATORS[key](rng(CONFIG.seed + 1000 * k + key.length), CONFIG.perClass);
+  }
+
+  /* ---------- D. SVM ENGINE ---------- */
+  function makeKernel(key, p) {
+    switch (key) {
+      case "poly":    return function (a, b) { return Math.pow(p.gamma * (a[0] * b[0] + a[1] * b[1]) + p.c0, p.degree); };
+      case "rbf":     return function (a, b) { var dx = a[0] - b[0], dy = a[1] - b[1]; return Math.exp(-p.gamma * (dx * dx + dy * dy)); };
+      case "sigmoid": return function (a, b) { return Math.tanh(p.gamma * (a[0] * b[0] + a[1] * b[1]) + p.c0); };
+      default:        return function (a, b) { return a[0] * b[0] + a[1] * b[1]; };          // linear
+    }
+  }
+
+  // Soft-margin SVM (C-SVC), dual problem solved by SMO with second-order working-set selection
+  // (the algorithm of LIBSVM). pts: [{x, y, c}], kfun: kernel, C: cost.
+  // Returns { sv: [{x, y, c, alpha}], rho, f(x, y), iterations, converged }.
+  function trainSVM(pts, kfun, C) {
+    var n = pts.length, y = [], V = [], K = [], i, j, k, t;
+    for (i = 0; i < n; i++) { y.push(pts[i].c); V.push([pts[i].x, pts[i].y]); }
+    for (i = 0; i < n; i++) K.push(new Float64Array(n));
+    for (i = 0; i < n; i++) for (j = i; j < n; j++) K[i][j] = K[j][i] = kfun(V[i], V[j]);
+
+    var alpha = new Float64Array(n), G = new Float64Array(n).fill(-1);    // G = gradient of the dual objective
+    var TAU = 1e-12, iter = 0, converged = false;
+    while (iter < CONFIG.maxIterations) {
+      iter++;
+      // First index: the most violating point among those that can move up
+      var Gmax = -Infinity, Gmax2 = -Infinity, a = -1;
+      for (t = 0; t < n; t++) {
+        if (y[t] === 1) { if (alpha[t] < C && -G[t] >= Gmax) { Gmax = -G[t]; a = t; } }
+        else            { if (alpha[t] > 0 && G[t] >= Gmax)  { Gmax = G[t];  a = t; } }
+      }
+      // Second index: the best partner (largest decrease of the objective)
+      var b = -1, best = Infinity;
+      if (a !== -1) {
+        for (t = 0; t < n; t++) {
+          var gd;
+          if (y[t] === 1) {
+            if (alpha[t] > 0) {
+              gd = Gmax + G[t];
+              if (G[t] >= Gmax2) Gmax2 = G[t];
+              if (gd > 0) { var q1 = K[a][a] + K[t][t] - 2 * K[a][t]; if (q1 <= 0) q1 = TAU; if (-(gd * gd) / q1 <= best) { b = t; best = -(gd * gd) / q1; } }
+            }
+          } else if (alpha[t] < C) {
+            gd = Gmax - G[t];
+            if (-G[t] >= Gmax2) Gmax2 = -G[t];
+            if (gd > 0) { var q2 = K[a][a] + K[t][t] - 2 * K[a][t]; if (q2 <= 0) q2 = TAU; if (-(gd * gd) / q2 <= best) { b = t; best = -(gd * gd) / q2; } }
+          }
+        }
+      }
+      if (Gmax + Gmax2 < CONFIG.tolerance || b === -1) { converged = true; break; }
+
+      // Optimise the pair (a, b) analytically, keeping 0 <= alpha <= C and sum(alpha * y) fixed
+      var oa = alpha[a], ob = alpha[b], quad = K[a][a] + K[b][b] - 2 * K[a][b];
+      if (quad <= 0) quad = TAU;
+      if (y[a] !== y[b]) {
+        var delta = (-G[a] - G[b]) / quad, diff = alpha[a] - alpha[b];
+        alpha[a] += delta; alpha[b] += delta;
+        if (diff > 0) { if (alpha[b] < 0) { alpha[b] = 0; alpha[a] = diff; } }
+        else          { if (alpha[a] < 0) { alpha[a] = 0; alpha[b] = -diff; } }
+        if (diff > 0) { if (alpha[a] > C) { alpha[a] = C; alpha[b] = C - diff; } }
+        else          { if (alpha[b] > C) { alpha[b] = C; alpha[a] = C + diff; } }
+      } else {
+        var delta2 = (G[a] - G[b]) / quad, sum = alpha[a] + alpha[b];
+        alpha[a] -= delta2; alpha[b] += delta2;
+        if (sum > C) { if (alpha[a] > C) { alpha[a] = C; alpha[b] = sum - C; } }
+        else         { if (alpha[b] < 0) { alpha[b] = 0; alpha[a] = sum; } }
+        if (sum > C) { if (alpha[b] > C) { alpha[b] = C; alpha[a] = sum - C; } }
+        else         { if (alpha[a] < 0) { alpha[a] = 0; alpha[b] = sum; } }
+      }
+      var da = alpha[a] - oa, db = alpha[b] - ob;
+      for (k = 0; k < n; k++) G[k] += y[k] * y[a] * K[k][a] * da + y[k] * y[b] * K[k][b] * db;
+    }
+
+    // Threshold rho (average over the free support vectors, else middle of the feasible interval)
+    var ub = Infinity, lb = -Infinity, sumFree = 0, nFree = 0;
+    for (i = 0; i < n; i++) {
+      var yG = y[i] * G[i];
+      if (alpha[i] >= C)      { if (y[i] === -1) ub = Math.min(ub, yG); else lb = Math.max(lb, yG); }
+      else if (alpha[i] <= 0) { if (y[i] === 1)  ub = Math.min(ub, yG); else lb = Math.max(lb, yG); }
+      else { nFree++; sumFree += yG; }
+    }
+    var rho = nFree > 0 ? sumFree / nFree : (ub + lb) / 2;
+
+    var sv = [];
+    for (i = 0; i < n; i++) if (alpha[i] > 1e-8) sv.push({ x: pts[i].x, y: pts[i].y, c: y[i], alpha: alpha[i], v: V[i] });
+    return {
+      sv: sv, rho: rho, iterations: iter, converged: converged,
+      f: function (x, yy) {                                       // decision function: > 0 class A, < 0 class B
+        var p = [x, yy], s = -rho;
+        for (var m = 0; m < sv.length; m++) s += sv[m].alpha * sv[m].c * kfun(sv[m].v, p);
+        return s;
+      }
+    };
+  }
+
+  /* ---------- E. DRAWING (each function returns SVG text) ---------- */
+  function svgAxes() {
+    var out = [], ticks = [-1, -0.5, 0, 0.5, 1];
+    ticks.forEach(function (t) {
+      out.push('<line x1="' + sx(t) + '" y1="' + M.top + '" x2="' + sx(t) + '" y2="' + (M.top + plotH) + '" stroke="' + CL.grid + '"/>');
+      out.push('<line x1="' + M.left + '" y1="' + sy(t) + '" x2="' + (M.left + plotW) + '" y2="' + sy(t) + '" stroke="' + CL.grid + '"/>');
+      out.push('<text x="' + sx(t) + '" y="' + (M.top + plotH + 17) + '" text-anchor="middle" font-size="12" fill="' + CL.text + '">' + String(t).replace("-", "−") + '</text>');
+      out.push('<text x="' + (M.left - 8) + '" y="' + (sy(t) + 4) + '" text-anchor="end" font-size="12" fill="' + CL.text + '">' + String(t).replace("-", "−") + '</text>');
+    });
+    out.push('<rect x="' + M.left + '" y="' + M.top + '" width="' + plotW + '" height="' + plotH + '" fill="none" stroke="#bbb"/>');
+    out.push('<text x="' + (M.left + plotW / 2) + '" y="' + (CONFIG.height - 8) + '" text-anchor="middle" font-size="13">X1</text>');
+    out.push('<text transform="translate(14 ' + (M.top + plotH / 2) + ') rotate(-90)" text-anchor="middle" font-size="13">X2</text>');
+    return out.join("");
+  }
+
+  // Values of f on the (N+1) x (N+1) vertices of the grid covering [-1, 1]^2; index j * (N + 1) + i
+  function evalGrid(model, N) {
+    var F = new Float64Array((N + 1) * (N + 1));
+    for (var j = 0; j <= N; j++) for (var i = 0; i <= N; i++) F[j * (N + 1) + i] = model.f(-1 + 2 * i / N, -1 + 2 * j / N);
+    return F;
+  }
+
+  // Marching squares: the line f = level, as SVG path text (one segment per grid cell it crosses)
+  function contourPath(F, N, level) {
+    var d = [], W = N + 1;
+    for (var j = 0; j < N; j++) {
+      for (var i = 0; i < N; i++) {
+        var a = F[j * W + i], b = F[j * W + i + 1], c = F[(j + 1) * W + i + 1], e = F[(j + 1) * W + i];
+        var idx = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) | (c >= level ? 4 : 0) | (e >= level ? 8 : 0);
+        if (idx === 0 || idx === 15) continue;
+        var x0 = -1 + 2 * i / N, x1 = -1 + 2 * (i + 1) / N, y0 = -1 + 2 * j / N, y1 = -1 + 2 * (j + 1) / N;
+        // crossing points on the four edges: 0 bottom (a-b), 1 right (b-c), 2 top (e-c), 3 left (a-e)
+        var P = [
+          function () { var t = (level - a) / (b - a); return [x0 + t * (x1 - x0), y0]; },
+          function () { var t = (level - b) / (c - b); return [x1, y0 + t * (y1 - y0)]; },
+          function () { var t = (level - e) / (c - e); return [x0 + t * (x1 - x0), y1]; },
+          function () { var t = (level - a) / (e - a); return [x0, y0 + t * (y1 - y0)]; }
+        ];
+        var segs;
+        switch (idx) {
+          case 1: case 14: segs = [[3, 0]]; break;
+          case 2: case 13: segs = [[0, 1]]; break;
+          case 3: case 12: segs = [[3, 1]]; break;
+          case 4: case 11: segs = [[1, 2]]; break;
+          case 6: case 9:  segs = [[0, 2]]; break;
+          case 7: case 8:  segs = [[3, 2]]; break;
+          default: {                                              // 5 and 10: two lines, decided by the centre value
+            var centreUp = (a + b + c + e) / 4 >= level;
+            segs = (idx === 5) === centreUp ? [[0, 1], [2, 3]] : [[3, 0], [1, 2]];
+          }
+        }
+        segs.forEach(function (s) {
+          var p = P[s[0]](), q = P[s[1]]();
+          d.push("M" + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1) + "L" + sx(q[0]).toFixed(1) + " " + sy(q[1]).toFixed(1));
+        });
+      }
+    }
+    return d.join("");
+  }
+
+  // Coloured background: predicted class, stronger far from the boundary
+  function svgRegions(F, N) {
+    var out = ['<g shape-rendering="crispEdges">'], W = N + 1, cell = plotW / (N / 2), cellH = plotH / (N / 2), o = CONFIG.regionOpacity;
+    for (var j = 0; j < N / 2; j++) {
+      for (var i = 0; i < N / 2; i++) {
+        var v = F[(2 * j + 1) * W + (2 * i + 1)];
+        var op = o.min + o.extra * Math.min(1, Math.abs(v));
+        out.push('<rect x="' + (M.left + i * cell).toFixed(1) + '" y="' + (M.top + plotH - (j + 1) * cellH).toFixed(1) + '" width="' + cell.toFixed(1) + '" height="' + cellH.toFixed(1) +
+                 '" fill="' + (v >= 0 ? CL.A : CL.B) + '" fill-opacity="' + op.toFixed(2) + '"/>');
+      }
+    }
+    out.push('</g>');
+    return out.join("");
+  }
+
+  function svgPoints(pts, model, opts) {
+    var out = [], r = CONFIG.pointRadius;
+    var isSV = {};
+    if (model && opts.showSV) model.sv.forEach(function (s) { isSV[s.x + "," + s.y] = true; });
+    pts.forEach(function (p) {
+      var cx = sx(p.x).toFixed(1), cy = sy(p.y).toFixed(1);
+      if (isSV[p.x + "," + p.y]) out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + CONFIG.svRadius + '" fill="none" stroke="#000" stroke-width="2"/>');
+      out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (p.c === 1 ? CL.A : CL.B) + '" stroke="#fff" stroke-width="1.5"/>');
+      if (model && (model.f(p.x, p.y) >= 0 ? 1 : -1) !== p.c) {        // misclassified: black cross
+        var d = 4.5, x = +cx, y = +cy;
+        out.push('<path d="M' + (x - d) + ' ' + (y - d) + 'L' + (x + d) + ' ' + (y + d) + 'M' + (x - d) + ' ' + (y + d) + 'L' + (x + d) + ' ' + (y - d) + '" stroke="#000" stroke-width="2"/>');
+      }
+    });
+    return out.join("");
+  }
+
+  /* ---------- F. UPDATE ---------- */
+  var points = [], currentClass = 1, kernelKey = CONFIG.startKernel, params = {};
+
+  function sliderValue(name) {                         // parameter value of a slider (10^v for log sliders)
+    var v = parseFloat(el("s_" + name).value);
+    return CONFIG.sliders[name].log ? Math.pow(10, v) : v;
+  }
+  function sig(v) { return String(Number(v.toPrecision(2))); }       // 2 significant digits
+
+  function update() {
+    var C = sliderValue("C");
+    params = { degree: sliderValue("degree"), gamma: sliderValue("gamma"), c0: sliderValue("c0") };
+    el("o_C").textContent = sig(C);
+    el("o_degree").textContent = params.degree;
+    el("o_gamma").textContent = sig(params.gamma);
+    el("o_c0").textContent = params.c0.toFixed(1).replace("-", "−");
+
+    var nA = points.filter(function (p) { return p.c === 1; }).length, nB = points.length - nA;
+    var model = (nA > 0 && nB > 0) ? trainSVM(points, makeKernel(kernelKey, params), C) : null;
+    var N = CONFIG.gridCells, parts = ['<defs><clipPath id="clip"><rect x="' + M.left + '" y="' + M.top + '" width="' + plotW + '" height="' + plotH + '"/></clipPath></defs>'];
+
+    parts.push(svgAxes());
+    if (model) {
+      var F = evalGrid(model, N);
+      parts.push('<g clip-path="url(#clip)">');
+      if (el("showRegions").checked) parts.push(svgRegions(F, N));
+      if (el("showMargin").checked) {
+        parts.push('<path d="' + contourPath(F, N, 1) + contourPath(F, N, -1) + '" fill="none" stroke="' + CL.margin + '" stroke-width="1.3" stroke-dasharray="6 4"/>');
+      }
+      parts.push('<path d="' + contourPath(F, N, 0) + '" fill="none" stroke="' + CL.boundary + '" stroke-width="2.6" stroke-linecap="round"/>');
+      parts.push('</g>');
+    } else {
+      parts.push('<text x="' + (M.left + plotW / 2) + '" y="' + (M.top + plotH / 2) + '" text-anchor="middle" font-size="15" fill="#777">' + TEXT.hint + '</text>');
+    }
+    parts.push(svgPoints(points, model, { showSV: el("showSV").checked }));
+    el("plot").innerHTML = parts.join("");
+
+    // Statistics
+    var na = TEXT.notAvailable;
+    el("m_n").textContent = points.length + " (" + nA + " / " + nB + ")";
+    el("m_sv").textContent = model ? model.sv.length : na;
+    if (model) {
+      var ok = points.filter(function (p) { return (model.f(p.x, p.y) >= 0 ? 1 : -1) === p.c; }).length;
+      el("m_acc").textContent = (100 * ok / points.length).toFixed(1) + "%";
+    } else el("m_acc").textContent = na;
+    if (model && kernelKey === "linear") {               // margin width 2 / |w|, w = sum(alpha * c * x)
+      var w1 = 0, w2 = 0;
+      model.sv.forEach(function (s) { w1 += s.alpha * s.c * s.x; w2 += s.alpha * s.c * s.y; });
+      var norm = Math.sqrt(w1 * w1 + w2 * w2);
+      el("m_margin").textContent = norm > 1e-9 ? (2 / norm).toFixed(2) : na;
+    } else el("m_margin").textContent = na;
+    el("warn").textContent = (model && !model.converged) ? TEXT.warning : "";
+    //__HOOK__
+  }
+
+  /* ---------- G. INTERACTION ---------- */
+  function setPoints(list) { points = list.slice(0, CONFIG.maxPoints); update(); }
+
+  function setClass(c) {
+    currentClass = c;
+    el("clsA").setAttribute("aria-pressed", c === 1 ? "true" : "false");
+    el("clsB").setAttribute("aria-pressed", c === -1 ? "true" : "false");
+  }
+
+  // Click on the plot: remove the point under the pointer, or add a point of class c
+  function plotClick(e, c) {
+    var svg = el("plot"), box = svg.getBoundingClientRect(), k = CONFIG.width / box.width;
+    var px = (e.clientX - box.left) * k, py = (e.clientY - box.top) * k;
+    if (px < M.left || px > M.left + plotW || py < M.top || py > M.top + plotH) return;
+    var hit = -1, best = CONFIG.hitRadius;
+    points.forEach(function (p, i) {
+      var d = Math.hypot(sx(p.x) - px, sy(p.y) - py);
+      if (d < best) { best = d; hit = i; }
+    });
+    if (hit >= 0) points.splice(hit, 1);
+    else if (points.length < CONFIG.maxPoints) points.push({ x: -1 + 2 * (px - M.left) / plotW, y: 1 - 2 * (py - M.top) / plotH, c: c });
+    update();
+  }
+
+  // Selecting a kernel: show the parameters it uses, with their start values, and its explanation
+  function setKernel(key) {
+    kernelKey = key;
+    var K = CONFIG.kernels[key], T = TEXT.kernels[key];
+    ["degree", "gamma", "c0"].forEach(function (name) {
+      el("row_" + name).hidden = K.params.indexOf(name) < 0;
+      if (K.start[name] !== undefined) setSlider(name, K.start[name]);
+    });
+    el("kbox").innerHTML = '<p class="formula">' + T.formula + '</p><p style="margin:0">' + T.text + '</p>';
+    update();
+  }
+
+  /* ---------- H. INIT ---------- */
+  function setSlider(name, value) {                    // value in parameter units (log sliders store the exponent)
+    var S = CONFIG.sliders[name], s = el("s_" + name);
+    s.min = S.min; s.max = S.max; s.step = S.step;
+    s.value = S.log ? Math.log10(value) : value;       // set last, after min/max/step
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-text]"), function (node) {
+    node.innerHTML = TEXT[node.getAttribute("data-text")];
+  });
+  el("help").open = CONFIG.helpOpen;
+  el("l_n").textContent = TEXT.labelN;
+  el("l_sv").textContent = TEXT.labelSV;
+  el("l_acc").textContent = TEXT.labelAcc;
+  el("l_margin").textContent = TEXT.labelMargin;
+
+  // Dataset buttons and kernel list
+  Object.keys(TEXT.presets).forEach(function (key) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "preset"; b.textContent = TEXT.presets[key];
+    b.addEventListener("click", function () { setPoints(makePreset(key)); });
+    el("presets").appendChild(b);
+  });
+  Object.keys(CONFIG.kernels).forEach(function (key) {
+    var o = document.createElement("option");
+    o.value = key; o.textContent = TEXT.kernels[key].label;
+    el("kernel").appendChild(o);
+  });
+  el("kernel").value = kernelKey;
+  setSlider("C", Math.pow(10, CONFIG.sliders.C.start));
+  setSlider("gamma", 1); setSlider("degree", 2); setSlider("c0", 0);
+
+  // Events
+  el("clsA").addEventListener("click", function () { setClass(1); });
+  el("clsB").addEventListener("click", function () { setClass(-1); });
+  el("clear").addEventListener("click", function () { setPoints([]); });
+  el("kernel").addEventListener("change", function () { setKernel(this.value); });
+  ["C", "gamma", "degree", "c0"].forEach(function (name) { el("s_" + name).addEventListener("input", update); });
+  ["showSV", "showMargin", "showRegions"].forEach(function (id) { el(id).addEventListener("change", update); });
+  el("plot").addEventListener("click", function (e) { plotClick(e, currentClass); });
+  el("plot").addEventListener("contextmenu", function (e) { e.preventDefault(); plotClick(e, -currentClass); });
+
+  if (CONFIG.startPreset) points = makePreset(CONFIG.startPreset);
+  setKernel(kernelKey);
+})();
+</script>
+</body>
+</html>
